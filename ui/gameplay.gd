@@ -82,6 +82,7 @@ func show_result() -> void:
 	if ended:
 		return
 	ended = true
+	GameAudio.play_effect("win" if cleared else "lose")
 	market.set_blocked(true)
 	if popup:
 		popup.hide()

@@ -8,8 +8,13 @@ signal open_settings
 func home() -> void:
 	clear_view()
 	panel(Rect2(102, 150, 570, 274))
-	text_line("HEAVY", Rect2(102, 174, 570, 105), 78, PAPER)
-	text_line("WALLET", Rect2(102, 257, 570, 112), 80, GOLD)
+	var wallet := TextureRect.new()
+	wallet.texture = preload("res://assets/pixel/wallet.png")
+	wallet.position = Vector2(138, 204)
+	wallet.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(wallet)
+	text_line("HEAVY", Rect2(268, 174, 380, 105), 72, PAPER)
+	text_line("WALLET", Rect2(268, 257, 380, 112), 72, GOLD)
 	text_line("逛夜市　・　花光錢　・　讓錢包更輕", Rect2(102, 366, 570, 42), 21, MINT)
 	panel(Rect2(750, 121, 416, 448))
 	text_line("夜 市 開 張", Rect2(750, 141, 416, 50), 26, GOLD)

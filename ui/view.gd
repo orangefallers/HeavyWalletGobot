@@ -66,6 +66,7 @@ func button(title: String, area: Rect2, action: Callable, primary := false) -> B
 	node.add_theme_color_override("font_hover_color", INK)
 	node.add_theme_color_override("font_pressed_color", INK)
 	node.add_theme_color_override("font_disabled_color", MUTED)
+	node.pressed.connect(GameAudio.play_effect.bind("click"))
 	node.pressed.connect(action)
 	add_child(node)
 	return node

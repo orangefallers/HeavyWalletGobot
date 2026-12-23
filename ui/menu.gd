@@ -17,19 +17,16 @@ var entering := false
 
 func _ready() -> void:
 	theme = Theme.new()
-	theme.default_font = Typeface
+	var face := FontVariation.new()
+	face.base_font = preload("res://assets/fonts/fusion/fusion-pixel-12px-proportional-zh_tw.ttf")
+	face.fallbacks = [Typeface]
+	theme.default_font = face
 	apply_audio()
 	home()
 
 
 func apply_audio() -> void:
-	for key in ["music", "effects"]:
-		var index := AudioServer.get_bus_index(key)
-		if index < 0:
-			AudioServer.add_bus()
-			index = AudioServer.bus_count - 1
-			AudioServer.set_bus_name(index, key)
-		AudioServer.set_bus_mute(index, not profile.enabled(key))
+	GameAudio.configure(profile.enabled("music"), profile.enabled("effects"))
 
 
 func clear_page() -> void:
@@ -49,6 +46,7 @@ func switch_to(scene: PackedScene):
 
 
 func home() -> void:
+	GameAudio.select_stage(1)
 	var view = switch_to(MainMenu)
 	view.choose_difficulty.connect(difficulty)
 	view.request_tutorial.connect(tutorial)
@@ -58,6 +56,7 @@ func home() -> void:
 
 
 func difficulty() -> void:
+	GameAudio.select_stage(1)
 	var view = switch_to(StageSelect)
 	view.go_home.connect(home)
 	view.selected.connect(enter)
@@ -75,6 +74,7 @@ func enter(number: int, hard: bool) -> void:
 		difficulty()
 		page.call("failed", hard)
 	else:
+		GameAudio.select_stage(number)
 		var view = switch_to(Gameplay)
 		view.settings_changed.connect(apply_audio)
 		view.leave_requested.connect(leave_market.bind(number, hard))

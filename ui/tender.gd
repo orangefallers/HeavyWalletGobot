@@ -82,12 +82,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2.ZERO, size), tint, false, 2)
 	var x := floorf(size.x / 2)
 	if denomination >= 100:
-		draw_rect(Rect2(x - 43, 11, 86, 44), tint.darkened(0.3))
-		draw_rect(Rect2(x - 43, 8, 86, 43), tint)
-		draw_rect(Rect2(x - 39, 12, 78, 35), INK, false, 1)
+		draw_texture(preload("res://assets/pixel/note.png"), Vector2(x - 44, 6), tint)
 	else:
-		draw_circle(Vector2(x, 32), 25, tint.darkened(0.35), true, -1, false)
-		draw_circle(Vector2(x, 29), 25, tint, true, -1, false)
-		draw_circle(Vector2(x, 29), 21, INK, false, 1, false)
+		draw_texture(preload("res://assets/pixel/coin.png"), Vector2(x - 26, 5), tint)
 	draw_string(FACE, Vector2(0, 37), str(denomination), HORIZONTAL_ALIGNMENT_CENTER, size.x, 19, INK)
 	draw_string(FACE, Vector2(0, 79), "× %d" % quantity, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, tint)

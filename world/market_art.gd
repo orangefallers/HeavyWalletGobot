@@ -2,7 +2,8 @@ extends Node2D
 
 const Snack = preload("res://ui/snack_icon.gd")
 const Product = preload("res://ui/product_icon.gd")
-const FACE = preload("res://assets/fonts/NotoSansTC.ttf")
+const TILES = preload("res://assets/pixel/tiles.png")
+@onready var face: Font = (get_parent() as Control).get_theme_default_font()
 const DARK := Color("17152c")
 const GOLD := Color("ffcf69")
 const PAPER := Color("fff1cf")
@@ -43,7 +44,7 @@ func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
 
 
 func caption(x: float, baseline: float, w: float, title: String, size: int, color: Color) -> void:
-	draw_string(FACE, Vector2(x, baseline), title, HORIZONTAL_ALIGNMENT_CENTER, w, size, color)
+	draw_string(face, Vector2(x, baseline), title, HORIZONTAL_ALIGNMENT_CENTER, w, size, color)
 
 
 func lamp(x: float, y: float) -> void:
@@ -73,7 +74,8 @@ func _draw() -> void:
 		var b: Vector2 = lanes.graph.get_point_position(edge.y)
 		for j in range(0, int(a.distance_to(b)), 32):
 			var center := a.move_toward(b, j)
-			draw_rect(Rect2(center - Vector2(3, 3), Vector2(6, 6)), Color("8c728177"))
+			var tile := Rect2((lanes.stage - 1) * 32, 0, 32, 32)
+			draw_texture_rect_region(TILES, Rect2(center - Vector2(16, 16), Vector2(32, 32)), tile)
 	match lanes.stage:
 		1: courtyards()
 		2: plaza()

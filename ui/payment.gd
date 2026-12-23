@@ -100,6 +100,8 @@ func sync_clock() -> bool:
 	session.advance((now - last_tick) / 1000000.0)
 	last_tick = now
 	if previous != ceili(session.remaining):
+		if session.remaining > 0 and session.remaining <= 10:
+			GameAudio.play_effect("tick")
 		clock_changed.emit()
 	if session.remaining <= 0:
 		state = State.EXPIRED
@@ -115,6 +117,7 @@ func move_money(coin: int, amount: int) -> void:
 	var count: int = offer.get(coin, 0) + amount
 	if count < 0 or count > session.wallet.get(coin, 0):
 		return
+	GameAudio.play_effect("put" if amount > 0 else "take")
 	if count == 0:
 		offer.erase(coin)
 	else:
@@ -124,6 +127,8 @@ func move_money(coin: int, amount: int) -> void:
 
 func clear_offer() -> void:
 	if not frozen and state == State.PAYING:
+		if not offer.is_empty():
+			GameAudio.play_effect("take")
 		offer.clear()
 		refresh_offer()
 
@@ -155,6 +160,7 @@ func confirm_payment() -> void:
 	var result: Dictionary = session.confirm(offer)
 	if result.is_empty():
 		return
+	GameAudio.play_effect("pay")
 	state = State.CHANGE
 	committed.emit(result.bonus)
 	show_change(result, before)
@@ -180,11 +186,14 @@ func show_change(result: Dictionary, before: int) -> void:
 		token.update_count(count)
 		var destination: float = 222 + (i + 0.5) * 1050 / session.cash.coins.size()
 		transition.parallel().tween_property(token, "position", Vector2(destination - token.size.x / 2, 623), 0.38).set_delay(0.38)
+	if amount:
+		transition.parallel().tween_callback(GameAudio.play_effect.bind("change")).set_delay(0.38)
 	transition.tween_interval(0.12 if amount else 0.38)
 	transition.tween_callback(show_score.bind(result, before))
 
 
 func show_score(result: Dictionary, before: int) -> void:
+	GameAudio.play_effect("score")
 	state = State.SCORE
 	clear_view()
 	panel(Rect2(0, 70, 1280, 650), Color("100c22cc"), INK)
