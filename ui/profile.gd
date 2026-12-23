@@ -1,0 +1,57 @@
+extends RefCounted
+
+const PATH := "user://heavy_wallet_profile.cfg"
+var data := ConfigFile.new()
+
+
+func _init() -> void:
+	var error := data.load(PATH)
+	if error != OK and error != ERR_FILE_NOT_FOUND:
+		push_warning("讀取本機遊戲資料失敗")
+
+
+func save() -> void:
+	if data.save(PATH) != OK:
+		push_warning("無法儲存遊戲資料")
+
+
+func enabled(key: String) -> bool:
+	return data.get_value("settings", key, true)
+
+
+func toggle(key: String) -> void:
+	data.set_value("settings", key, not enabled(key))
+	save()
+
+
+func asked() -> bool:
+	return data.get_value("tutorial", "asked", false)
+
+
+func mark_tutorial(finished: bool) -> void:
+	data.set_value("tutorial", "asked", true)
+	if finished:
+		data.set_value("tutorial", "finished", true)
+	save()
+
+
+func unlocked() -> int:
+	return clampi(data.get_value("progress", "unlocked", 1), 1, 4)
+
+
+func ranks(stage: int, hard: bool) -> Array:
+	return data.get_value("ranks", "%d_%d" % [stage, int(hard)], [])
+
+
+func record_clear(stage: int, hard: bool, points: int, remaining: float) -> void:
+	var entries := ranks(stage, hard)
+	var entry := {"points": points, "seconds": remaining, "date": Time.get_date_string_from_system()}
+	var pos := 0
+	for old in entries:
+		if points > old.points or (points == old.points and remaining > old.seconds):
+			break
+		pos += 1
+	entries.insert(pos, entry)
+	data.set_value("ranks", "%d_%d" % [stage, int(hard)], entries.slice(0, 5))
+	data.set_value("progress", "unlocked", maxi(unlocked(), mini(stage + 1, 4)))
+	save()

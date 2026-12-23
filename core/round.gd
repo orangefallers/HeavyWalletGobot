@@ -17,7 +17,7 @@ var completed := 0
 
 
 # Called once per new map, not when returning from a payment.
-func start(stage_number: int, difficult: bool) -> Error:
+func start(stage_number: int, difficult: bool, preview := false) -> Error:
 	if stage_number < 1 or stage_number > Stages.DATA.size():
 		return ERR_INVALID_PARAMETER
 	var stage: Dictionary = Stages.DATA[stage_number - 1]
@@ -40,7 +40,7 @@ func start(stage_number: int, difficult: bool) -> Error:
 	completed = 0
 	paused = false
 	cancel()
-	if difficult and questions.record_map(stalls) != OK:
+	if difficult and not preview and questions.record_map(stalls) != OK:
 		push_warning("無法儲存最近三局出題紀錄")
 	return OK
 
