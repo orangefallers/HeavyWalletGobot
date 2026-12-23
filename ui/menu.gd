@@ -81,9 +81,14 @@ func enter(number: int, hard: bool) -> void:
 		var view = switch_to(Gameplay)
 		view.settings_changed.connect(apply_audio)
 		view.leave_requested.connect(leave_market.bind(number, hard))
-		view.configure(session, hard)
+		view.select_requested.connect(difficulty)
+		view.next_requested.connect(enter.bind(number + 1, hard))
+		view.configure(session, number, hard)
 	elif preview:
-		page.call("preview", number, hard, session)
+		var preview_view = switch_to(StageSelect)
+		preview_view.go_home.connect(home)
+		preview_view.selected.connect(enter)
+		preview_view.preview(number, hard, session)
 	else:
 		clear_page()
 		stage_started.emit(number, hard, session)

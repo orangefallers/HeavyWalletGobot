@@ -2,7 +2,7 @@
 
 [遊戲規格 v2.1](docs/GAME_SPEC.md) · [四關路線圖](docs/STAGE_MAPS.svg)
 
-Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一關地圖。
+Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、第一關地圖、付款及結算。
 
 - core/stages.gd 定義四關面額、基本定價與依攤位編號排列的商品。
 - core/questions.gd 產生基本價格及困難算式，用 user://heavy_wallet_questions.cfg 保存三局識別碼。
@@ -23,14 +23,14 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一
 
 - 第一關直接開啟雙街燈籠巷。其他關卡尚未連接 stage_started 時只顯示唯讀預覽，不更新出題歷史。
 - 未連接 tutorial_started 時，使用五頁圖文預覽。正式互動教學完成後才呼叫 finish_tutorial。離開預覽不會寫入完成紀錄。
-- 正式通關結算時由遊戲端只呼叫一次 profile.record_clear，再按需要返回 difficulty 或 home。
+- 正式通關時由 gameplay.gd 呼叫一次 profile.record_clear，結算畫面只讀取排名。
 - 選單內附 Google Fonts 的 Noto Sans TC，授權見 assets/fonts/OFL.txt。像素字體、配樂及正式遊戲美術留待後續階段。
 
 ## Phase 3 寧夏夜市
 
 - world/lanes.gd 依 STAGE_MAPS.svg 排列 20 個攤位及停靠點。道路以 AStar2D 表示，兩條縱街在北端、中央與南口相連。移動途中換攤會在腳下的道路暫時插入起點。
 - world/market.gd 處理左鍵選攤、拖曳空白地面、鏡頭邊界、回到人物及每秒 240 px 的移動。world/market_art.gd 繪製街道與攤位，world/walker.gd 繪製四方向人物。攤位索引從 0 起算，圖面編號從 01 起算。
-- 正式進入第一關時建立一次 session。點攤後跟隨人物，抵達才發出 arrived(index)。商品視窗顯示該局標價，尚未開放付款。按 × 可回地圖。Phase 4 應在視窗淡入完畢後才呼叫 open_payment，每次成交後更新 HUD、重繪地圖。
+- 正式進入第一關時建立一次 session。點攤後跟隨人物，抵達才發出 arrived(index)。商品視窗顯示該局標價，按 × 可取消並回到地圖。
 - Esc、P 或暫停按鈕可開啟選單，切換視窗自動暫停。重開會重新抽價。主動放棄不列入排行榜。
 
 ## Phase 3.5 目錄與畫面生命週期
@@ -42,11 +42,15 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一
 | scenes/main.tscn、ui/menu.gd | 維持主場景入口，管理共用資料、音訊與頁面切換。 |
 | scenes/menu/ | main_menu、stage_select、settings、leaderboard 四個畫面。 |
 | scenes/tutorial/ | guide 教學預覽。 |
-| scenes/game/ | gameplay 組合地圖與 hud，抵達時掛載 payment 預覽，暫停時加上 pause_menu。 |
+| scenes/game/ | gameplay 組合地圖與 hud，抵達時掛載 payment，暫停時加上 pause_menu。 |
 | ui/ | 與子場景同名的控制腳本。view.gd 提供共用按鈕、面板及文字樣式。 |
 
 主場景將同一份 profile 注入各頁，子場景以訊號通知切換。主選單和暫停共用 settings。介面元件仍由腳本建立，場景檔負責掛載與分層。
 
-HUD 由 refresh(session) 讀取回合資料，地圖上不啟動計時。Phase 4 實作交易時應在計時變化及付款結算後呼叫 refresh。付款視窗目前僅供預覽，尚未接上交易或結算。
+## Phase 4 付款、計時與結算
 
-版本控制保留腳本 .uid 與資源 .import。不要提交 .godot 快取、匯出目錄或本機紀錄。移動腳本時一併移動 .uid，並同步更新場景與 preload 路徑。
+- 第一關基本及困難模式接入完整交易流程。點擊錢包或拖入付款區，每次選一張或一枚。點上方貨幣收回，清空只撤銷選擇。金額不足不能確認。商品圖使用程式繪製的像素圖示。
+- ui/payment.gd 管理淡入、付款、找零、得分、淡出和逾時。ui/tender.gd 處理手勢與庫存顯示。offer 是暫存選擇，只有 round.confirm 成功時才修改庫存及攤位狀態。
+- 付款視窗淡入 0.2 秒後開始倒數，依單調時鐘推進 round.advance。確認、暫停、取消前同步尚未計入的時間。不要在其他節點重複推進回合。暫停保留選擇並凍結動畫，取消不退回已用時間。
+- 成交後依面額顯示找零動畫，得分明細持續 1.5 秒，可點擊略過。HUD 更新後，同一攤不可重購。最後一筆成交立即記錄通關並解鎖，分數已包含剩餘時間獎勵。
+- ui/result.gd 顯示交易累計、時間獎勵、總分與最高分。失敗不上榜。重試沿用難度重新抽價，重新選關先回難易度。下一關沿用難度，目前第二至第四關仍為預覽。

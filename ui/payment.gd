@@ -2,39 +2,237 @@ extends "res://ui/view.gd"
 
 signal closed
 signal pause_requested
+signal timed_out
+signal committed(bonus: int)
+signal clock_changed
+
+const Tender = preload("res://ui/tender.gd")
+const Snack = preload("res://ui/snack_icon.gd")
+const TRAY := Rect2(132, 226, 1016, 144)
+enum State { OPENING, PAYING, CHANGE, SCORE, CLOSING, EXPIRED }
+
+var state := State.OPENING
+var session
+var stall_index: int
+var offer := {}
+var wallet_slots := {}
+var tray_slots := {}
+var paid_label: Label
+var hint: Label
+var confirm_button: Button
+var clear_button: Button
 var transition: Tween
-var transitioning := false
+var frozen := false
+var last_tick := 0
 
 
-# Preview only. Phase 4 starts the clock after the opening animation.
-func display(index: int, stall: Dictionary) -> void:
-	panel(Rect2(0, 70, 1280, 650), Color("100c22c0"), INK)
-	panel(Rect2(336, 160, 608, 396))
-	text_line("攤位  %02d" % (index + 1), Rect2(426, 186, 428, 44), 21, MINT)
-	text_line(stall.product, Rect2(362, 238, 556, 68), 36)
-	text_line(str(stall.label), Rect2(362, 312, 556, 88), 48, GOLD)
-	text_line("商品預覽　・　尚未開放付款", Rect2(356, 409, 568, 40), 18, MUTED)
-	button("×", Rect2(863, 180, 54, 48), close_stall)
-	button("返回夜市", Rect2(506, 467, 268, 58), close_stall, true)
+func display(index: int, game) -> void:
+	session = game
+	stall_index = index
+	var stall: Dictionary = game.stalls[index]
+	panel(Rect2(0, 70, 1280, 650), Color("100c22ce"), INK)
+	panel(Rect2(96, 90, 1088, 566))
+	var icon := Snack.new()
+	icon.index = index
+	icon.position = Vector2(154, 126)
+	icon.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(icon)
+	text_line("攤位 %02d　%s" % [index + 1, stall.product], Rect2(228, 117, 460, 74), 28)
+	text_line(str(stall.label), Rect2(700, 112, 310, 84), 43, GOLD)
+	button("×", Rect2(1090, 116, 58, 54), cancel_payment)
 	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
+	panel(TRAY, Color("24203d"), Color("615478"))
+	text_line("付 款 區", Rect2(150, 229, 140, 37), 19, MINT)
+	text_line("點擊已選貨幣即可收回", Rect2(731, 229, 400, 37), 17, MUTED)
+	hint = text_line("點擊下方貨幣，或拖曳到這裡", Rect2(233, 267, 814, 90), 23, MUTED)
+	paid_label = text_line("", Rect2(130, 383, 436, 62), 29, PAPER)
+	clear_button = button("清空", Rect2(628, 385, 178, 58), clear_offer)
+	confirm_button = button("確認付款", Rect2(822, 385, 326, 58), confirm_payment, true)
+	text_line("我的錢包　／　可用數量", Rect2(132, 453, 1016, 42), 19, MINT)
+	var width: float = TRAY.size.x / game.cash.coins.size()
+	for i in game.cash.coins.size():
+		var coin: int = game.cash.coins[i]
+		var x: float = TRAY.position.x + i * width
+		wallet_slots[coin] = add_slot(coin, Rect2(x + 4, 508, width - 8, 94), false)
+		tray_slots[coin] = add_slot(coin, Rect2(x + 4, 269, width - 8, 92), true)
+	refresh_offer()
 	modulate.a = 0
-	transitioning = true
 	transition = create_tween()
 	transition.tween_property(self, "modulate:a", 1.0, 0.2)
-	transition.tween_callback(func(): transitioning = false)
+	transition.tween_callback(begin_payment)
 
 
-func close_stall() -> void:
-	if transitioning:
+func add_slot(coin: int, area: Rect2, tray: bool) -> Tender:
+	var slot := Tender.new()
+	add_child(slot)
+	slot.configure(coin, area, tray, TRAY)
+	slot.moved.connect(move_money)
+	return slot
+
+
+func begin_payment() -> void:
+	if not session.open_payment(stall_index):
+		close_window()
 		return
-	transitioning = true
+	state = State.PAYING
+	last_tick = Time.get_ticks_usec()
+	refresh_offer()
+
+
+func _process(_delta: float) -> void:
+	if state == State.PAYING and not frozen:
+		sync_clock()
+
+
+# Also charge the fraction since the last frame before confirm, cancel or pause.
+func sync_clock() -> bool:
+	if frozen or state != State.PAYING:
+		return false
+	var now := Time.get_ticks_usec()
+	var previous := ceili(session.remaining)
+	session.advance((now - last_tick) / 1000000.0)
+	last_tick = now
+	if previous != ceili(session.remaining):
+		clock_changed.emit()
+	if session.remaining <= 0:
+		state = State.EXPIRED
+		offer.clear()
+		timed_out.emit()
+		return false
+	return true
+
+
+func move_money(coin: int, amount: int) -> void:
+	if frozen or state != State.PAYING:
+		return
+	var count: int = offer.get(coin, 0) + amount
+	if count < 0 or count > session.wallet.get(coin, 0):
+		return
+	if count == 0:
+		offer.erase(coin)
+	else:
+		offer[coin] = count
+	refresh_offer()
+
+
+func clear_offer() -> void:
+	if not frozen and state == State.PAYING:
+		offer.clear()
+		refresh_offer()
+
+
+func refresh_offer() -> void:
+	for coin in wallet_slots:
+		var count: int = offer.get(coin, 0)
+		wallet_slots[coin].update_count(session.wallet.get(coin, 0) - count)
+		tray_slots[coin].update_count(count)
+		wallet_slots[coin].mouse_filter = MOUSE_FILTER_STOP if state == State.PAYING else MOUSE_FILTER_IGNORE
+	var paid: int = session.cash.value_of(offer)
+	paid_label.text = "已付金額　$%d" % paid
+	confirm_button.disabled = state != State.PAYING or paid < session.stalls[stall_index].price
+	clear_button.disabled = offer.is_empty()
+	hint.visible = offer.is_empty()
+
+
+func cancel_payment() -> void:
+	if sync_clock():
+		session.cancel()
+		offer.clear()
+		close_window()
+
+
+func confirm_payment() -> void:
+	if not sync_clock():
+		return
+	var before: int = session.cash.count_of(session.wallet)
+	var result: Dictionary = session.confirm(offer)
+	if result.is_empty():
+		return
+	state = State.CHANGE
+	committed.emit(result.bonus)
+	show_change(result, before)
+
+
+func show_change(result: Dictionary, before: int) -> void:
+	clear_view()
+	panel(Rect2(0, 70, 1280, 650), Color("100c22e6"), INK)
+	panel(Rect2(135, 133, 1010, 480))
+	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
+	var amount: int = session.cash.value_of(result.change)
+	var message := "剛好付清" if amount == 0 else "找回 $%d" % amount
+	text_line(message, Rect2(188, 209, 904, 80), 40, GOLD)
+	transition = create_tween()
+	var width: float = 1000.0 / session.cash.coins.size()
+	for i in session.cash.coins.size():
+		var coin: int = session.cash.coins[i]
+		var count: int = result.change.get(coin, 0)
+		if count == 0:
+			continue
+		var token: Tender = add_slot(coin, Rect2(144 + i * width, 321, width - 8, 90), true)
+		token.mouse_filter = MOUSE_FILTER_IGNORE
+		token.update_count(count)
+		var destination: float = 222 + (i + 0.5) * 1050 / session.cash.coins.size()
+		transition.parallel().tween_property(token, "position", Vector2(destination - token.size.x / 2, 623), 0.38).set_delay(0.38)
+	transition.tween_interval(0.12 if amount else 0.38)
+	transition.tween_callback(show_score.bind(result, before))
+
+
+func show_score(result: Dictionary, before: int) -> void:
+	state = State.SCORE
+	clear_view()
+	panel(Rect2(0, 70, 1280, 650), Color("100c22cc"), INK)
+	panel(Rect2(320, 115, 640, 505))
+	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
+	var points := text_line("+%d" % result.points, Rect2(360, 140, 560, 82), 54, GOLD)
+	var after: int = session.cash.count_of(session.wallet)
+	text_line("錢包重量　%d → %d" % [before, after], Rect2(360, 220, 560, 48), 25, MINT)
+	var names := ["購物基礎分", "付款時間", "重複付款", "多餘重量", "減重獎勵"]
+	var values := [100, -result.seconds, -10 * result.repeated, -5 * result.excess, 3 * result.reduced]
+	for i in names.size():
+		text_line(names[i], Rect2(394, 278 + 44 * i, 210, 40), 21)
+		text_line("%+d" % values[i], Rect2(683, 278 + 44 * i, 180, 40), 22, MINT if values[i] >= 0 else GOLD)
+	text_line("點擊略過", Rect2(530, 526, 220, 56), 20, MUTED)
+	if result.points == 1:
+		text_line("單筆最低 1 分", Rect2(681, 526, 240, 56), 18, GOLD)
+	transition = create_tween()
+	points.pivot_offset = points.size / 2
+	points.scale = Vector2.ONE * 0.75
+	transition.tween_property(points, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	transition.tween_interval(1.25)
+	transition.tween_callback(close_window)
+
+
+func _input(event: InputEvent) -> void:
+	if frozen or state != State.SCORE:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.position.y >= 70:
+			get_viewport().set_input_as_handled()
+			skip_score()
+
+
+func skip_score() -> void:
+	if not frozen and state == State.SCORE:
+		transition.kill()
+		close_window()
+
+
+func close_window() -> void:
+	state = State.CLOSING
 	transition = create_tween()
 	transition.tween_property(self, "modulate:a", 0.0, 0.2)
 	transition.tween_callback(closed.emit)
 
 
 func freeze(value: bool) -> void:
-	if transitioning:
+	if value and state == State.PAYING:
+		if not sync_clock():
+			return
+		for slot in wallet_slots.values() + tray_slots.values():
+			slot.release_hold()
+	frozen = value
+	last_tick = Time.get_ticks_usec()
+	if transition and transition.is_valid():
 		if value:
 			transition.pause()
 		else:
