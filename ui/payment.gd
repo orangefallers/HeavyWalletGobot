@@ -36,14 +36,14 @@ func display(index: int, game, stage_number: int) -> void:
 	var icon = Snack.new() if stage_number == 1 else Product.new()
 	if stage_number != 1:
 		icon.stage = stage_number
-	icon.index = index
+	icon.index = stall.get("icon", index)
 	icon.position = Vector2(154, 126)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(icon)
 	text_line("攤位 %02d　%s" % [index + 1, stall.product], Rect2(228, 117, 460, 74), 28)
 	text_line(str(stall.label), Rect2(700, 112, 310, 84), 43, GOLD)
 	button("×", Rect2(1090, 116, 58, 54), cancel_payment)
-	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
+	add_pause_button()
 	panel(TRAY, Color("24203d"), Color("615478"))
 	text_line("付 款 區", Rect2(150, 229, 140, 37), 19, MINT)
 	text_line("點擊已選貨幣即可收回", Rect2(731, 229, 400, 37), 17, MUTED)
@@ -63,6 +63,10 @@ func display(index: int, game, stage_number: int) -> void:
 	transition = create_tween()
 	transition.tween_property(self, "modulate:a", 1.0, 0.2)
 	transition.tween_callback(begin_payment)
+
+
+func add_pause_button() -> void:
+	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
 
 
 func add_slot(coin: int, area: Rect2, tray: bool) -> Tender:
@@ -160,7 +164,7 @@ func show_change(result: Dictionary, before: int) -> void:
 	clear_view()
 	panel(Rect2(0, 70, 1280, 650), Color("100c22e6"), INK)
 	panel(Rect2(135, 133, 1010, 480))
-	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
+	add_pause_button()
 	var amount: int = session.cash.value_of(result.change)
 	var message := "剛好付清" if amount == 0 else "找回 $%d" % amount
 	text_line(message, Rect2(188, 209, 904, 80), 40, GOLD)
@@ -185,7 +189,7 @@ func show_score(result: Dictionary, before: int) -> void:
 	clear_view()
 	panel(Rect2(0, 70, 1280, 650), Color("100c22cc"), INK)
 	panel(Rect2(320, 115, 640, 505))
-	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
+	add_pause_button()
 	var points := text_line("+%d" % result.points, Rect2(360, 140, 560, 82), 54, GOLD)
 	var after: int = session.cash.count_of(session.wallet)
 	text_line("錢包重量　%d → %d" % [before, after], Rect2(360, 220, 560, 48), 25, MINT)

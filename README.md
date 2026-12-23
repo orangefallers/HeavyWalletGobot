@@ -22,7 +22,7 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 主場景以 1280 × 720 呈現。ui/menu.gd 負責切換畫面，首次詢問、選關、設定及排行榜各自管理畫面狀態。ui/profile.gd 將設定、提示、教學完成、解鎖和排名分開保存。音效與音樂播放元件分別指定 effects、music 匯流排。
 
 - 四關共用 Gameplay 場景。選關、重試、下一關皆經過關卡解鎖檢查，正式進入困難模式時更新出題歷史。
-- 未連接 tutorial_started 時，使用五頁圖文預覽。正式互動教學完成後才呼叫 finish_tutorial。離開預覽不會寫入完成紀錄。
+- 首次開始遊戲先詢問是否教學，主選單可隨時重練。
 - 正式通關時由 gameplay.gd 呼叫一次 profile.record_clear，結算畫面只讀取排名。
 - 選單內附 Google Fonts 的 Noto Sans TC，授權見 assets/fonts/OFL.txt。像素字體、配樂及正式遊戲美術留待後續階段。
 
@@ -41,7 +41,7 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 | assets/fonts/ | 字型、匯入參數與 OFL 授權。後續角色、商品、音樂等素材依類型放入 assets/。 |
 | scenes/main.tscn、ui/menu.gd | 維持主場景入口，管理共用資料、音訊與頁面切換。 |
 | scenes/menu/ | main_menu、stage_select、settings、leaderboard 四個畫面。 |
-| scenes/tutorial/ | guide 教學預覽。 |
+| scenes/tutorial/ | guide 互動教學及 guide_payment 練習付款視窗。 |
 | scenes/game/ | gameplay 組合地圖與 hud，抵達時掛載 payment，暫停時加上 pause_menu。 |
 | ui/ | 與子場景同名的控制腳本。view.gd 提供共用按鈕、面板及文字樣式。 |
 
@@ -68,4 +68,18 @@ world/lanes.gd 統一管理地圖邊界、人物起點、道路、停靠點及�
 
 world/market_art.gd 依關卡繪製街區與攤位。第一關使用 ui/snack_icon.gd，第二至第四關使用 ui/product_icon.gd。地圖與付款視窗共用程式繪製的像素圖示，正式 PNG 美術及音樂留給後續階段。
 
-各關都使用 core/stages.gd 的面額與商品。第一關通關後，另一難度也能玩第二關。各難度的分數只寫入該關對應榜單。互動教學仍為後續階段。
+各關都使用 core/stages.gd 的面額與商品。第一關通關後，另一難度也能玩第二關。各難度的分數只寫入該關對應榜單。
+
+## Phase 6 互動教學與本機紀錄
+
+練習地圖使用幸福地瓜球、蜜酥雞排和福氣滿滿雞。沿用正式付款元件、第一關貨幣和計分方式，不啟動倒數。點右上角「離開教學」會捨棄當次練習，付款視窗的「×」僅取消這筆交易。
+
+1. 從 1005 元開始，點擊第一攤，跟隨高亮和箭頭練習放入與收回 5 元。
+2. 試付 1000 元的結果為 95 分。這筆只顯示收據，不改錢包、得分或攤位。
+3. 以 1005 元成交，得 100 分，實際餘額 980 元。比較卡可查看計分方式。
+4. 蜜酥雞排可自由付款。精準支付 80 元示範 112 分，其他有效付法也可繼續，保留實際找零，餘額 900 元。
+5. 手動付清最後一攤，購滿三攤且餘額為零才儲存完成狀態。從首次詢問進入時，完成卡停留 6 秒後自動進入難易度選擇，可提前點擊。主選單重練可選返回或繼續。
+
+core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付款介面，ui/guide_focus.gd 繪製提示。關閉地圖標價時仍可依攤名操作。
+
+本機存檔沿用 user://heavy_wallet_profile.cfg。首次詢問選擇只標記 tutorial/asked，完成才寫入 tutorial/finished。主選單首次主動完成同時處理兩個旗標。重練中途退出不撤銷已完成紀錄。練習不更新解鎖、排行榜或 user://heavy_wallet_questions.cfg。正式遊戲的三個設定、進度及八組排行榜仍由 Profile 儲存。

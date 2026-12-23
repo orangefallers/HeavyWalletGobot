@@ -24,14 +24,26 @@ func toggle(key: String) -> void:
 	save()
 
 
+func tutorial_finished() -> bool:
+	return data.get_value("tutorial", "finished", false)
+
+
 func asked() -> bool:
-	return data.get_value("tutorial", "asked", false)
+	return tutorial_finished() or data.get_value("tutorial", "asked", false)
 
 
-func mark_tutorial(finished: bool) -> void:
+func acknowledge_prompt() -> void:
+	if asked():
+		return
 	data.set_value("tutorial", "asked", true)
-	if finished:
-		data.set_value("tutorial", "finished", true)
+	save()
+
+
+func complete_tutorial() -> void:
+	if tutorial_finished():
+		return
+	data.set_value("tutorial", "asked", true)
+	data.set_value("tutorial", "finished", true)
 	save()
 
 

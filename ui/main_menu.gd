@@ -34,5 +34,5 @@ func start_pressed() -> void:
 
 
 func skip() -> void:
-	profile.mark_tutorial(false)
+	profile.acknowledge_prompt()
 	choose_difficulty.emit()

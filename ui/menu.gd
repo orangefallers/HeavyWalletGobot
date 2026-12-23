@@ -1,6 +1,5 @@
 extends Control
 
-signal tutorial_started(from_prompt: bool)
 const Game = preload("res://core/round.gd")
 const Profile = preload("res://ui/profile.gd")
 const Typeface = preload("res://assets/fonts/NotoSansTC.ttf")
@@ -106,17 +105,8 @@ func leaderboard() -> void:
 
 func tutorial(from_prompt: bool) -> void:
 	if from_prompt:
-		profile.mark_tutorial(false)
-	if tutorial_started.has_connections():
-		clear_page()
-		tutorial_started.emit(from_prompt)
-		return
+		profile.acknowledge_prompt()
 	var view = switch_to(Guide)
 	view.go_home.connect(home)
 	view.choose_difficulty.connect(difficulty)
-	view.guide(0, from_prompt)
-
-
-func finish_tutorial() -> void:
-	profile.mark_tutorial(true)
-	difficulty()
+	view.begin(from_prompt)
