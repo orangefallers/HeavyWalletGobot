@@ -3,6 +3,7 @@ extends Control
 signal stage_started(stage_number: int, difficult: bool, session: RefCounted)
 signal tutorial_started(from_prompt: bool)
 
+const Market = preload("res://world/market.gd")
 const Game = preload("res://core/round.gd")
 const Stages = preload("res://core/stages.gd")
 const Profile = preload("res://ui/profile.gd")
@@ -21,6 +22,11 @@ var rank_stage := 1
 var rank_hard := false
 var session
 var entering := false
+var market
+var popup: Control
+var pause_layer: Control
+var transition: Tween
+var transitioning := false
 
 
 func _ready() -> void:
@@ -179,17 +185,20 @@ func enter(number: int) -> void:
 		return
 	entering = true
 	session = Game.new()
-	var error: Error = session.start(number, hard, not stage_started.has_connections())
+	var error: Error = session.start(number, hard, number != 1 and not stage_started.has_connections())
 	entering = false
 	if error != OK:
 		stage_select()
 		text_line("無法建立關卡，請重試。", Rect2(380, 548, 540, 54), 22, GOLD)
 		return
+	if number == 1:
+		show_market()
+		return
 	if stage_started.has_connections():
 		reset_page()
 		stage_started.emit(number, hard, session)
 		return
-	# Phase 3 replaces this read-only preview with the playable map.
+	# Other stages keep their read-only preview until their maps are available.
 	screen(Stages.DATA[number - 1].name, mode_name(hard) + "模式　・　關卡預覽　・　地圖尚未開放", leave_preview)
 	for i in 20:
 		var stall: Dictionary = session.stalls[i]
@@ -283,3 +292,153 @@ func guide(index: int, from_prompt: bool) -> void:
 func finish_tutorial() -> void:
 	profile.mark_tutorial(true)
 	difficulty()
+
+
+func show_market() -> void:
+	reset_page()
+	market = Market.new()
+	page.add_child(market)
+	market.mount(session, profile.enabled("prices"))
+	market.arrived.connect(show_stall)
+	market.pause_requested.connect(pause_game)
+	panel(Rect2(0, 0, 1280, 70), INK)
+	text_line("01   寧夏夜市", Rect2(15, 9, 214, 50), 24, GOLD)
+	text_line(mode_name(hard), Rect2(230, 9, 80, 50), 19, MINT)
+	text_line("03:20", Rect2(344, 6, 154, 54), 30)
+	text_line("已購  0 / 20       得分  0", Rect2(523, 9, 306, 50), 20)
+	button("回到人物", Rect2(905, 10, 168, 46), market.recenter)
+	button("暫停", Rect2(1090, 10, 162, 46), pause_game)
+	panel(Rect2(0, 645, 1280, 75), INK)
+	text_line("餘額  $%d" % session.cash.value_of(session.wallet), Rect2(10, 650, 210, 56), 23, GOLD)
+	for i in session.cash.coins.size():
+		var coin: int = session.cash.coins[i]
+		var count: int = session.wallet.get(coin, 0)
+		text_line("%d × %d" % [coin, count], Rect2(222 + i * 150, 654, 148, 50), 19, PAPER if count else MUTED)
+
+
+func overlay() -> Control:
+	var layer := Control.new()
+	page.add_child(layer)
+	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	return layer
+
+
+# Phase 4 will replace the preview body with the payment tray.
+func show_stall(index: int) -> void:
+	var stall: Dictionary = session.stalls[index]
+	var base := page
+	popup = overlay()
+	page = popup
+	panel(Rect2(0, 70, 1280, 650), Color("100c22c0"), INK)
+	panel(Rect2(336, 160, 608, 396))
+	text_line("攤位  %02d" % (index + 1), Rect2(426, 186, 428, 44), 21, MINT)
+	text_line(stall.product, Rect2(362, 238, 556, 68), 36)
+	text_line(str(stall.label), Rect2(362, 312, 556, 88), 48, GOLD)
+	text_line("商品預覽　・　尚未開放付款", Rect2(356, 409, 568, 40), 18, MUTED)
+	button("×", Rect2(863, 180, 54, 48), close_stall)
+	button("返回夜市", Rect2(506, 467, 268, 58), close_stall, true)
+	button("暫停", Rect2(1090, 10, 162, 46), pause_game)
+	page = base
+	popup.modulate.a = 0
+	transitioning = true
+	transition = popup.create_tween()
+	transition.tween_property(popup, "modulate:a", 1.0, 0.2)
+	transition.tween_callback(func(): transitioning = false)
+
+
+func close_stall() -> void:
+	if transitioning or session.paused:
+		return
+	transitioning = true
+	transition = popup.create_tween()
+	transition.tween_property(popup, "modulate:a", 0.0, 0.2)
+	transition.tween_callback(finish_close)
+
+
+func finish_close() -> void:
+	popup.queue_free()
+	popup = null
+	transitioning = false
+	market.set_blocked(false)
+
+
+func _input(event: InputEvent) -> void:
+	if market == null or session.paused:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode in [KEY_ESCAPE, KEY_P]:
+			get_viewport().set_input_as_handled()
+			pause_game()
+
+
+func pause_game() -> void:
+	if market == null or session.paused:
+		return
+	session.paused = true
+	market.set_blocked(true)
+	if transitioning:
+		transition.pause()
+	show_pause("menu")
+
+
+func show_pause(view: String) -> void:
+	if pause_layer:
+		page.remove_child(pause_layer)
+		pause_layer.queue_free()
+	var base := page
+	pause_layer = overlay()
+	page = pause_layer
+	panel(Rect2(0, 0, 1280, 720), INK, INK)
+	panel(Rect2(295, 100, 690, 520))
+	if view == "menu":
+		text_line("遊戲暫停", Rect2(320, 127, 640, 70), 36, GOLD)
+		button("繼續遊戲", Rect2(425, 227, 430, 64), resume_game, true)
+		button("重新開始", Rect2(425, 315, 430, 64), show_pause.bind("retry"))
+		button("遊戲設定", Rect2(425, 403, 430, 64), show_pause.bind("settings"))
+		button("返回主選單", Rect2(425, 491, 430, 64), show_pause.bind("exit"))
+	elif view == "settings":
+		text_line("遊戲設定", Rect2(320, 127, 640, 70), 36, GOLD)
+		var i := 0
+		for key in SETTINGS:
+			var state := "開啟" if profile.enabled(key) else "關閉"
+			button(SETTINGS[key] + "　　 " + state, Rect2(380, 220 + 80 * i, 520, 60), pause_toggle.bind(key), profile.enabled(key))
+			i += 1
+		button("返回", Rect2(525, 490, 230, 64), show_pause.bind("menu"))
+	else:
+		var prompt := "重新抽價並開始新局？" if view == "retry" else "放棄本局並返回主選單？"
+		text_line(prompt, Rect2(310, 224, 660, 78), 32, GOLD)
+		text_line("目前進度不會保留。", Rect2(310, 305, 660, 58), 23)
+		button("取消", Rect2(370, 410, 240, 66), show_pause.bind("menu"))
+		button("確定", Rect2(670, 410, 240, 66), leave_market.bind(view == "retry"), true)
+	page = base
+
+
+func pause_toggle(key: String) -> void:
+	profile.toggle(key)
+	apply_audio()
+	market.art.prices = profile.enabled("prices")
+	market.art.queue_redraw()
+	show_pause("settings")
+
+
+func resume_game() -> void:
+	pause_layer.queue_free()
+	pause_layer = null
+	session.paused = false
+	market.set_blocked(popup != null)
+	if transitioning:
+		transition.play()
+
+
+func leave_market(retry: bool) -> void:
+	if transitioning:
+		transition.kill()
+	transitioning = false
+	market = null
+	pause_layer = null
+	popup = null
+	session = null
+	if retry:
+		enter(1)
+	else:
+		home()

@@ -2,7 +2,7 @@
 
 [遊戲規格 v2.1](GAME_SPEC.md) · [四關路線圖](STAGE_MAPS.svg)
 
-Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入第二階段選單。
+Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一關地圖。
 
 - core/stages.gd 定義四關面額、基本定價與依攤位編號排列的商品。
 - core/questions.gd 產生基本價格及困難算式，用 user://heavy_wallet_questions.cfg 保存三局識別碼。
@@ -21,7 +21,14 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入第二階段選
 
 主場景以 1280 × 720 呈現。ui/menu.gd 負責首次詢問、難度與選關、設定和本機排行榜。ui/profile.gd 將設定、提示、教學完成、解鎖和排名分開保存。音效與音樂播放元件分別指定 effects、music 匯流排。
 
-- 未連接 stage_started 時，選關產生唯讀商品預覽，不計時、不更新困難模式出題歷史。Phase 3 連接此訊號，直接使用傳入的 session，勿再呼叫 start。
+- 第一關直接開啟雙街燈籠巷。其他關卡尚未連接 stage_started 時只顯示唯讀預覽，不更新出題歷史。
 - 未連接 tutorial_started 時，使用五頁圖文預覽。正式互動教學完成後才呼叫 finish_tutorial。離開預覽不會寫入完成紀錄。
 - 正式通關結算時由遊戲端只呼叫一次 profile.record_clear，再按需要返回 difficulty 或 home。
 - 選單內附 Google Fonts 的 Noto Sans TC，授權見 ui/fonts/OFL.txt。像素字體、配樂及正式遊戲美術留待後續階段。
+
+## Phase 3 寧夏夜市
+
+- world/lanes.gd 依 STAGE_MAPS.svg 排列 20 個攤位及停靠點。道路以 AStar2D 表示，兩條縱街在北端、中央與南口相連。移動途中換攤會在腳下的道路暫時插入起點。
+- world/market.gd 處理左鍵選攤、拖曳空白地面、鏡頭邊界、回到人物及每秒 240 px 的移動。world/market_art.gd 繪製街道與攤位，world/walker.gd 繪製四方向人物。攤位索引從 0 起算，圖面編號從 01 起算。
+- 正式進入第一關時建立一次 session。點攤後跟隨人物，抵達才發出 arrived(index)。商品視窗顯示該局標價，尚未開放付款。按 × 可回地圖。Phase 4 應在視窗淡入完畢後才呼叫 open_payment，每次成交後更新 HUD、重繪地圖。
+- Esc、P 或暫停按鈕可開啟選單，切換視窗自動暫停。重開會重新抽價。主動放棄不列入排行榜。
