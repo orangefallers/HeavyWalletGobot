@@ -1,0 +1,38 @@
+extends "res://ui/view.gd"
+
+signal choose_difficulty
+signal request_tutorial(from_prompt: bool)
+signal open_ranks
+signal open_settings
+
+func home() -> void:
+	clear_view()
+	panel(Rect2(102, 150, 570, 274))
+	text_line("HEAVY", Rect2(102, 174, 570, 105), 78, PAPER)
+	text_line("WALLET", Rect2(102, 257, 570, 112), 80, GOLD)
+	text_line("逛夜市　・　花光錢　・　讓錢包更輕", Rect2(102, 366, 570, 42), 21, MINT)
+	panel(Rect2(750, 121, 416, 448))
+	text_line("夜 市 開 張", Rect2(750, 141, 416, 50), 26, GOLD)
+	button("開始遊戲", Rect2(792, 210, 332, 68), start_pressed, true)
+	button("遊戲教學", Rect2(792, 296, 332, 62), request_tutorial.emit.bind(false))
+	button("排行榜", Rect2(792, 375, 332, 62), open_ranks.emit)
+	button("遊戲設定", Rect2(792, 454, 332, 62), open_settings.emit)
+
+
+func start_pressed() -> void:
+	if profile.asked():
+		choose_difficulty.emit()
+		return
+	# Remove the underlying input targets. Only the two explicit choices advance.
+	clear_view()
+	panel(Rect2(0, 0, 1280, 720), Color("0b0a23bc"), INK)
+	panel(Rect2(278, 180, 724, 360))
+	text_line("要先進入遊戲教學嗎？", Rect2(300, 215, 680, 62), 34, GOLD)
+	text_line("跟著教學練習付款、找零和減輕錢包重量。\n也可以稍後從主選單開啟教學。", Rect2(300, 287, 680, 96), 22)
+	button("進入遊戲教學", Rect2(337, 415, 286, 66), request_tutorial.emit.bind(true), true)
+	button("略過遊戲教學", Rect2(657, 415, 286, 66), skip)
+
+
+func skip() -> void:
+	profile.mark_tutorial(false)
+	choose_difficulty.emit()

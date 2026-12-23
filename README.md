@@ -1,6 +1,6 @@
 # Heavy Wallet
 
-[遊戲規格 v2.1](GAME_SPEC.md) · [四關路線圖](STAGE_MAPS.svg)
+[遊戲規格 v2.1](docs/GAME_SPEC.md) · [四關路線圖](docs/STAGE_MAPS.svg)
 
 Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一關地圖。
 
@@ -19,12 +19,12 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一
 
 ## Phase 2 選單
 
-主場景以 1280 × 720 呈現。ui/menu.gd 負責首次詢問、難度與選關、設定和本機排行榜。ui/profile.gd 將設定、提示、教學完成、解鎖和排名分開保存。音效與音樂播放元件分別指定 effects、music 匯流排。
+主場景以 1280 × 720 呈現。ui/menu.gd 負責切換畫面，首次詢問、選關、設定及排行榜各自管理畫面狀態。ui/profile.gd 將設定、提示、教學完成、解鎖和排名分開保存。音效與音樂播放元件分別指定 effects、music 匯流排。
 
 - 第一關直接開啟雙街燈籠巷。其他關卡尚未連接 stage_started 時只顯示唯讀預覽，不更新出題歷史。
 - 未連接 tutorial_started 時，使用五頁圖文預覽。正式互動教學完成後才呼叫 finish_tutorial。離開預覽不會寫入完成紀錄。
 - 正式通關結算時由遊戲端只呼叫一次 profile.record_clear，再按需要返回 difficulty 或 home。
-- 選單內附 Google Fonts 的 Noto Sans TC，授權見 ui/fonts/OFL.txt。像素字體、配樂及正式遊戲美術留待後續階段。
+- 選單內附 Google Fonts 的 Noto Sans TC，授權見 assets/fonts/OFL.txt。像素字體、配樂及正式遊戲美術留待後續階段。
 
 ## Phase 3 寧夏夜市
 
@@ -32,3 +32,21 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單與第一
 - world/market.gd 處理左鍵選攤、拖曳空白地面、鏡頭邊界、回到人物及每秒 240 px 的移動。world/market_art.gd 繪製街道與攤位，world/walker.gd 繪製四方向人物。攤位索引從 0 起算，圖面編號從 01 起算。
 - 正式進入第一關時建立一次 session。點攤後跟隨人物，抵達才發出 arrived(index)。商品視窗顯示該局標價，尚未開放付款。按 × 可回地圖。Phase 4 應在視窗淡入完畢後才呼叫 open_payment，每次成交後更新 HUD、重繪地圖。
 - Esc、P 或暫停按鈕可開啟選單，切換視窗自動暫停。重開會重新抽價。主動放棄不列入排行榜。
+
+## Phase 3.5 目錄與畫面生命週期
+
+| 路徑 | 職責 |
+|---|---|
+| docs/ | 規格與配置圖。用 .gdignore 隔離開發文件，圖檔匯入設定保留供追溯。 |
+| assets/fonts/ | 字型、匯入參數與 OFL 授權。後續角色、商品、音樂等素材依類型放入 assets/。 |
+| scenes/main.tscn、ui/menu.gd | 維持主場景入口，管理共用資料、音訊與頁面切換。 |
+| scenes/menu/ | main_menu、stage_select、settings、leaderboard 四個畫面。 |
+| scenes/tutorial/ | guide 教學預覽。 |
+| scenes/game/ | gameplay 組合地圖與 hud，抵達時掛載 payment 預覽，暫停時加上 pause_menu。 |
+| ui/ | 與子場景同名的控制腳本。view.gd 提供共用按鈕、面板及文字樣式。 |
+
+主場景將同一份 profile 注入各頁，子場景以訊號通知切換。主選單和暫停共用 settings。介面元件仍由腳本建立，場景檔負責掛載與分層。
+
+HUD 由 refresh(session) 讀取回合資料，地圖上不啟動計時。Phase 4 實作交易時應在計時變化及付款結算後呼叫 refresh。付款視窗目前僅供預覽，尚未接上交易或結算。
+
+版本控制保留腳本 .uid 與資源 .import。不要提交 .godot 快取、匯出目錄或本機紀錄。移動腳本時一併移動 .uid，並同步更新場景與 preload 路徑。

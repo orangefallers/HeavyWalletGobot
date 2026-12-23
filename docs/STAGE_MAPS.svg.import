@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cu2c0knpf1bvw"
-path="res://.godot/imported/STAGE_MAPS.svg-cfc169c65622c0edbb12f130e776f989.ctex"
+path="res://.godot/imported/STAGE_MAPS.svg-cda6a638d97ce80113e22593ba8abadd.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://STAGE_MAPS.svg"
-dest_files=["res://.godot/imported/STAGE_MAPS.svg-cfc169c65622c0edbb12f130e776f989.ctex"]
+source_file="res://docs/STAGE_MAPS.svg"
+dest_files=["res://.godot/imported/STAGE_MAPS.svg-cda6a638d97ce80113e22593ba8abadd.ctex"]
 
 [params]
 

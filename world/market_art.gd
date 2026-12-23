@@ -1,6 +1,6 @@
 extends Node2D
 
-const FACE = preload("res://ui/fonts/NotoSansTC.ttf")
+const FACE = preload("res://assets/fonts/NotoSansTC.ttf")
 const DARK := Color("17152c")
 const GOLD := Color("ffcf69")
 const PAPER := Color("fff1cf")

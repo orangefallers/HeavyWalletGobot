@@ -1,2 +1,7 @@
 .godot/
 .DS_Store
+/build/
+/dist/
+/exports/
+*.log
+.idea/
