@@ -7,7 +7,7 @@ const Lanes = preload("res://world/lanes.gd")
 const Walker = preload("res://world/walker.gd")
 const Artwork = preload("res://world/market_art.gd")
 const SPEED := 240.0
-var lanes := Lanes.new()
+var lanes: Lanes
 var art := Artwork.new()
 var actor := Walker.new()
 var session
@@ -26,7 +26,8 @@ var distance_walked := 0.0
 var animation_time := 0.0
 
 
-func mount(game, show_prices: bool) -> void:
+func mount(game, show_prices: bool, stage: int) -> void:
+	lanes = Lanes.new(stage)
 	session = game
 	size = Lanes.VIEW
 	clip_contents = true
@@ -35,9 +36,12 @@ func mount(game, show_prices: bool) -> void:
 	art.prices = show_prices
 	art.show_behind_parent = true
 	add_child(art)
-	actor.position = Lanes.START
+	actor.position = lanes.spawn
 	art.add_child(actor)
 	recenter()
+	# Frame the northern pair of station bays at spawn instead of empty corridors.
+	if stage == 4:
+		move_camera(actor.position - Vector2(640, 560))
 	mouse_exited.connect(clear_pointer)
 
 
@@ -60,7 +64,7 @@ func recenter() -> void:
 
 
 func move_camera(offset: Vector2) -> void:
-	camera_offset = offset.clamp(Vector2.ZERO, Lanes.SIZE - Lanes.VIEW).round()
+	camera_offset = offset.clamp(Vector2.ZERO, lanes.bounds - Lanes.VIEW).round()
 	art.position = -camera_offset
 	queue_redraw()
 
@@ -119,7 +123,7 @@ func go_to(index: int) -> void:
 func finish_walk() -> void:
 	var index := target
 	target = -1
-	actor.pose(Vector2.LEFT if lanes.stops[index] < 11 else Vector2.RIGHT, 0)
+	actor.pose(lanes.directions[index], 0)
 	recenter()
 	set_blocked(true)
 	arrived.emit(index)

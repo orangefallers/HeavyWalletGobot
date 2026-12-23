@@ -1,6 +1,5 @@
 extends Control
 
-signal stage_started(stage_number: int, difficult: bool, session: RefCounted)
 signal tutorial_started(from_prompt: bool)
 const Game = preload("res://core/round.gd")
 const Profile = preload("res://ui/profile.gd")
@@ -71,27 +70,18 @@ func enter(number: int, hard: bool) -> void:
 		return
 	entering = true
 	var session := Game.new()
-	var preview := number != 1 and not stage_started.has_connections()
-	var error := session.start(number, hard, preview)
+	var error := session.start(number, hard)
 	entering = false
 	if error != OK:
 		difficulty()
 		page.call("failed", hard)
-	elif number == 1:
+	else:
 		var view = switch_to(Gameplay)
 		view.settings_changed.connect(apply_audio)
 		view.leave_requested.connect(leave_market.bind(number, hard))
 		view.select_requested.connect(difficulty)
 		view.next_requested.connect(enter.bind(number + 1, hard))
 		view.configure(session, number, hard)
-	elif preview:
-		var preview_view = switch_to(StageSelect)
-		preview_view.go_home.connect(home)
-		preview_view.selected.connect(enter)
-		preview_view.preview(number, hard, session)
-	else:
-		clear_page()
-		stage_started.emit(number, hard, session)
 
 
 func leave_market(retry: bool, number: int, hard: bool) -> void:

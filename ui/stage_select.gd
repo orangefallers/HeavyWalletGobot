@@ -34,15 +34,3 @@ func stage_select() -> void:
 func failed(difficult: bool) -> void:
 	select_mode(difficult)
 	text_line("無法建立關卡，請重試。", Rect2(380, 548, 540, 54), 22, GOLD)
-
-
-func preview(number: int, difficult: bool, session) -> void:
-	hard = difficult
-	screen(Stages.DATA[number - 1].name, mode_name(hard) + "模式　・　關卡預覽　・　地圖尚未開放", difficulty)
-	for i in 20:
-		var stall: Dictionary = session.stalls[i]
-		var price := "  " + str(stall.label) if profile.enabled("prices") else ""
-		var x: int = 156 + (i % 4) * 242
-		var y := 249 + floori(i / 4.0) * 50
-		text_line(stall.product + price, Rect2(x, y, 242, 44), 16)
-	text_line("初始金額　%d" % session.cash.value_of(session.wallet), Rect2(408, 548, 464, 56), 23, MINT)

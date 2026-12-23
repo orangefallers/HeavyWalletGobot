@@ -35,6 +35,8 @@ func display(number: int, hard: bool, game, bonus: int, record: bool) -> void:
 	var note := "本局未通關，不列入排行榜"
 	if won:
 		note = "新紀錄！" if record else "通關成績已結算"
+	if won and number < Stages.DATA.size():
+		note += "　・　下一關　" + str(Stages.DATA[number].name)
 	text_line(note, Rect2(190, 467, 900, 42), 21, GOLD)
 	var can_advance := won and number < Stages.DATA.size()
 	var left := 179 if can_advance else 296

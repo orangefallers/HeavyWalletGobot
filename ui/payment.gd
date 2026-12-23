@@ -7,6 +7,7 @@ signal committed(bonus: int)
 signal clock_changed
 
 const Tender = preload("res://ui/tender.gd")
+const Product = preload("res://ui/product_icon.gd")
 const Snack = preload("res://ui/snack_icon.gd")
 const TRAY := Rect2(132, 226, 1016, 144)
 enum State { OPENING, PAYING, CHANGE, SCORE, CLOSING, EXPIRED }
@@ -26,13 +27,15 @@ var frozen := false
 var last_tick := 0
 
 
-func display(index: int, game) -> void:
+func display(index: int, game, stage_number: int) -> void:
 	session = game
 	stall_index = index
 	var stall: Dictionary = game.stalls[index]
 	panel(Rect2(0, 70, 1280, 650), Color("100c22ce"), INK)
 	panel(Rect2(96, 90, 1088, 566))
-	var icon := Snack.new()
+	var icon = Snack.new() if stage_number == 1 else Product.new()
+	if stage_number != 1:
+		icon.stage = stage_number
 	icon.index = index
 	icon.position = Vector2(154, 126)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE

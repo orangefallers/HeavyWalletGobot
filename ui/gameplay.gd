@@ -19,6 +19,7 @@ var session
 var stage_number: int
 var hard: bool
 var bonus := 0
+var current_stall := -1
 var cleared := false
 var record := false
 var ended := false
@@ -29,7 +30,7 @@ func configure(game, number: int, difficult: bool) -> void:
 	hard = difficult
 	session = game
 	add_child(market)
-	market.mount(session, profile.enabled("prices"))
+	market.mount(session, profile.enabled("prices"), number)
 	market.arrived.connect(show_stall)
 	market.pause_requested.connect(pause_game)
 	add_child(hud)
@@ -39,6 +40,7 @@ func configure(game, number: int, difficult: bool) -> void:
 
 
 func show_stall(index: int) -> void:
+	current_stall = index
 	hud.center_button.hide()
 	popup = Payment.instantiate()
 	add_child(popup)
@@ -47,7 +49,7 @@ func show_stall(index: int) -> void:
 	popup.clock_changed.connect(hud.refresh_clock.bind(session))
 	popup.committed.connect(on_transaction)
 	popup.timed_out.connect(show_result)
-	popup.display(index, session)
+	popup.display(index, session, stage_number)
 
 
 func on_transaction(time_bonus: int) -> void:
@@ -68,6 +70,8 @@ func finish_close() -> void:
 		return
 	popup.queue_free()
 	popup = null
+	market.art.icons[current_stall].visible = not session.stalls[current_stall].sold
+	current_stall = -1
 	market.art.queue_redraw()
 	hud.center_button.show()
 	market.set_blocked(false)
