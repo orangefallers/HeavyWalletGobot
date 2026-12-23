@@ -90,3 +90,7 @@ core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付�
 - 介面採用 [Fusion Pixel Font 12px 繁中](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10)，缺字回退至 Noto Sans TC。相關授權位於 assets/fonts/fusion/OFL.txt 和 LICENSES 目錄。
 - GameAudio 在讀取設定後等待第一次按鍵、滑鼠或觸控操作。主選單和教學沿用寧夏夜市主題，進入各關後切換循環曲目，結算保留該關配樂。音樂與音效可分別關閉。
 - assets/audio 收錄 AI 生成後剪輯的四首 Ogg Vorbis 配樂及十種音效。付款最後十秒每秒提示一次。收付款、找零、得分及結算仍有獨立視覺回饋。
+
+## Phase 8 回歸驗收
+
+tests/phase1.gd 保留核心規則案例。tests/phase8.gd 以固定亂數種子驗收四關路線、雙難度完整交易、出題歷史、教學、設定與排行榜。兩者都是獨立 SceneTree 腳本。執行方式與互動驗收項目見[驗收清單](docs/ACCEPTANCE.md)。

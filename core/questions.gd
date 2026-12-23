@@ -3,14 +3,19 @@ extends RefCounted
 const HISTORY_PATH := "user://heavy_wallet_questions.cfg"
 var recent: Array = []
 var rng := RandomNumberGenerator.new()
+var storage_path: String
+
+
+func _init(path: String = HISTORY_PATH) -> void:
+	storage_path = path
 
 
 func load_history() -> void:
+	recent.clear()
 	var config := ConfigFile.new()
-	if config.load(HISTORY_PATH) == OK:
+	if config.load(storage_path) == OK:
 		var saved = config.get_value("hard", "recent", [])
 		if saved is Array:
-			recent.clear()
 			for group in saved.slice(0, 3):
 				if group is Array and group.size() == 20:
 					recent.append(group)
@@ -25,7 +30,7 @@ func record_map(questions: Array) -> Error:
 		recent.pop_back()
 	var config := ConfigFile.new()
 	config.set_value("hard", "recent", recent)
-	return config.save(HISTORY_PATH)
+	return config.save(storage_path)
 
 
 func history_weight(id: String, relaxed: bool) -> float:

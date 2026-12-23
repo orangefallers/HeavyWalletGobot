@@ -2,16 +2,18 @@ extends RefCounted
 
 const PATH := "user://heavy_wallet_profile.cfg"
 var data := ConfigFile.new()
+var storage_path: String
 
 
-func _init() -> void:
-	var error := data.load(PATH)
+func _init(path: String = PATH) -> void:
+	storage_path = path
+	var error := data.load(storage_path)
 	if error != OK and error != ERR_FILE_NOT_FOUND:
 		push_warning("讀取本機遊戲資料失敗")
 
 
 func save() -> void:
-	if data.save(PATH) != OK:
+	if data.save(storage_path) != OK:
 		push_warning("無法儲存遊戲資料")
 
 
