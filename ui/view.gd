@@ -51,6 +51,31 @@ func text_line(content: String, area: Rect2, pixels := 24, tint := PAPER) -> Lab
 	return node
 
 
+# Godot translates plain labels automatically. Reformat live values on locale
+# changes without rebuilding the payment screen or restarting its animations.
+func formatted_line(pattern: String, values: Array, area: Rect2, pixels: int, tint := PAPER) -> Label:
+	var label := text_line("", area, pixels, tint)
+	label.set_meta("pattern", pattern)
+	label.set_meta("values", values)
+	update_line(label)
+	return label
+
+
+func update_line(label: Label) -> void:
+	var args: Array = label.get_meta("values").duplicate()
+	for i in args.size():
+		if args[i] is String:
+			args[i] = tr(args[i])
+	label.text = tr(label.get_meta("pattern")) % args
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		for child in get_children():
+			if child is Label and child.has_meta("pattern"):
+				update_line(child)
+
+
 func button(title: String, area: Rect2, action: Callable, primary := false) -> Button:
 	var node := Button.new()
 	node.text = title

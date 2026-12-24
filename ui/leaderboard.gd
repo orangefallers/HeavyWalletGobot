@@ -9,13 +9,14 @@ func leaderboard() -> void:
 	for i in 2:
 		button(mode_name(bool(i)), Rect2(179 + i * 122, 237, 110, 52), rank_mode.bind(bool(i)), rank_hard == bool(i))
 	for i in 4:
-		button(Stages.DATA[i].name, Rect2(441 + i * 168, 237, 158, 52), rank_tab.bind(i + 1), i + 1 == rank_stage)
+		var tab := button(Stages.DATA[i].name, Rect2(441 + i * 168, 237, 158, 52), rank_tab.bind(i + 1), i + 1 == rank_stage)
+		tab.add_theme_font_size_override("font_size", 18 if profile.language() == "en" else 23)
 	var records := profile.ranks(rank_stage, rank_hard)
 	for i in 5:
 		var line := "—"
 		if i < records.size():
 			var row: Dictionary = records[i]
-			line = "%d 分　　 剩餘 %d 秒　　 %s" % [row.points, floori(row.seconds), row.date]
+			line = tr("%d 分　　 剩餘 %d 秒　　 %s") % [row.points, floori(row.seconds), row.date]
 		text_line("%02d" % (i + 1), Rect2(252, 315 + i * 44, 80, 40), 20, GOLD)
 		text_line(line, Rect2(340, 315 + i * 44, 680, 40), 21)
 

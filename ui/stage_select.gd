@@ -26,11 +26,11 @@ func lock_card(card: Button, caption: String) -> void:
 	label.add_theme_color_override("font_color", MUTED)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(label)
-	var chain := ChainLock.new()
-	chain.size = Vector2(card.size.x, 80)
-	chain.position.y = card.size.y - 94
-	chain.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_child(chain)
+	var padlock := PadlockIcon.new()
+	padlock.size = Vector2(card.size.x, 80)
+	padlock.position.y = card.size.y - 94
+	padlock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(padlock)
 
 
 func select_mode(difficult: bool) -> void:
@@ -41,17 +41,17 @@ func select_mode(difficult: bool) -> void:
 
 
 func stage_select() -> void:
-	screen("選擇關卡", mode_name(hard) + "模式", difficulty)
+	screen("選擇關卡", tr(mode_name(hard)) + tr("模式"), difficulty)
 	for i in 4:
 		var number: int = i + 1
 		var stage: Dictionary = Stages.DATA[i]
 		var records := profile.ranks(number, hard)
-		var best := "尚無紀錄" if records.is_empty() else "最高分 %d" % records[0].points
+		var best := tr("尚無紀錄") if records.is_empty() else tr("最高分 %d") % records[0].points
 		var locked := number > profile.unlocked()
-		var title := "STAGE  0%d\n\n%s\n\n%s" % [number, stage.name, best]
+		var title := "STAGE  0%d\n\n%s\n\n%s" % [number, tr(stage.name), best]
 		var card := button(title, Rect2(168 + i * 240, 254, 224, 250), selected.emit.bind(number, hard), not locked)
 		if locked:
-			lock_card(card, "STAGE  0%d\n\n%s" % [number, stage.name])
+			lock_card(card, "STAGE  0%d\n\n%s" % [number, tr(stage.name)])
 
 
 func failed(difficult: bool) -> void:
@@ -59,20 +59,11 @@ func failed(difficult: bool) -> void:
 	text_line("無法建立關卡，請重試。", Rect2(380, 548, 540, 54), 22, GOLD)
 
 
-class ChainLock extends Control:
+class PadlockIcon extends Control:
 	const OUTLINE := Color("100f23")
 
 	func _draw() -> void:
 		draw_set_transform(Vector2(size.x / 2, 40), 0, Vector2(2, 2))
-		for side in [-1, 1]:
-			for i in range(ceili((size.x / 4 - 13) / 10)):
-				var x: int = side * (13 + i * 10)
-				var y := 4 - i
-				draw_rect(Rect2(x - 7, y - 5, 14, 10), OUTLINE)
-				draw_rect(Rect2(x - 6, y - 4, 12, 8), Color("8188aa"))
-				draw_rect(Rect2(x - 5, y - 4, 10, 1), Color("dce6fa"))
-				draw_rect(Rect2(x - 4, y - 2, 8, 4), OUTLINE)
-				draw_rect(Rect2(x - 5, y - 1, 10, 2), Color("555c80"))
 		# Steel shackle, brass case and keyhole.
 		draw_rect(Rect2(-8, -14, 16, 16), OUTLINE)
 		draw_rect(Rect2(-6, -16, 12, 4), OUTLINE)

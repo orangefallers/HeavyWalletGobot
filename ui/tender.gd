@@ -89,7 +89,7 @@ func _draw() -> void:
 	if hot:
 		draw_rect(Rect2(Vector2.ZERO, size), tint, false, 2)
 	var title_color := tint if quantity > 0 else Color("968da9")
-	draw_string(FACE, Vector2(0, 21), str(denomination), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, title_color)
+	draw_string(FACE, Vector2(0, 24), str(denomination), HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, title_color)
 	if quantity == 0:
 		return
 	var texture := texture_for(denomination)

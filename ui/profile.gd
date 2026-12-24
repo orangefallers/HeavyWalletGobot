@@ -17,6 +17,16 @@ func save() -> void:
 		push_warning("無法儲存遊戲資料")
 
 
+func language() -> String:
+	return "en" if data.get_value("settings", "language", "zh_TW") == "en" else "zh_TW"
+
+
+func set_language(locale: String) -> void:
+	if locale in ["zh_TW", "en"] and language() != locale:
+		data.set_value("settings", "language", locale)
+		save()
+
+
 func enabled(key: String) -> bool:
 	return data.get_value("settings", key, true)
 

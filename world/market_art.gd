@@ -44,7 +44,10 @@ func rect(x: float, y: float, w: float, h: float, color: Color) -> void:
 
 
 func caption(x: float, baseline: float, w: float, title: String, size: int, color: Color) -> void:
-	draw_string(face, Vector2(x, baseline), title, HORIZONTAL_ALIGNMENT_CENTER, w, size, color)
+	var caption_text := tr(title)
+	while size > 14 and face.get_string_size(caption_text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > w:
+		size -= 1
+	draw_string(face, Vector2(x, baseline), caption_text, HORIZONTAL_ALIGNMENT_CENTER, w, size, color)
 
 
 func lamp(x: float, y: float) -> void:

@@ -26,6 +26,8 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 - 正式通關時由 gameplay.gd 呼叫一次 profile.record_clear，結算畫面只讀取排名。
 - 選單內附 Google Fonts 的 Noto Sans TC，授權見 assets/fonts/OFL.txt。
 
+語言預設繁體中文。主選單與暫停選單的設定頁可切換 English，偏好存在 settings/language。core/english.gd 以繁中原文為鍵，使用 Godot TranslationServer 提供英文翻譯。新增帶參數的文字時，先翻譯再代入數值，暫停時仍存在的動態標籤可用 View 的 formatted_line。
+
 ## Phase 3 寧夏夜市
 
 - world/lanes.gd 依 STAGE_MAPS.svg 排列 20 個攤位及停靠點。道路以 AStar2D 表示，兩條縱街在北端、中央與南口相連。移動途中換攤會在腳下的道路暫時插入起點。
@@ -83,7 +85,7 @@ world/market_art.gd 依關卡繪製街區與攤位。第一關使用 ui/snack_ic
 
 core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付款介面，ui/guide_focus.gd 繪製提示。關閉地圖標價時仍可依攤名操作。
 
-本機存檔沿用 user://heavy_wallet_profile.cfg。首次詢問選擇只標記 tutorial/asked，完成才寫入 tutorial/finished。主選單首次主動完成同時處理兩個旗標。重練中途退出不撤銷已完成紀錄。練習不更新解鎖、排行榜或 user://heavy_wallet_questions.cfg。正式遊戲的三個設定、進度及八組排行榜仍由 Profile 儲存。
+本機存檔沿用 user://heavy_wallet_profile.cfg。首次詢問選擇只標記 tutorial/asked，完成才寫入 tutorial/finished。主選單首次主動完成同時處理兩個旗標。重練中途退出不撤銷已完成紀錄。練習不更新解鎖、排行榜或 user://heavy_wallet_questions.cfg。正式遊戲的語言、三個開關、進度及八組排行榜仍由 Profile 儲存。
 
 ## Phase 7 像素美術、動畫與聲音
 

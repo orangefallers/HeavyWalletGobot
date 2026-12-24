@@ -147,6 +147,9 @@ func show_pause_layer() -> void:
 
 func update_settings() -> void:
 	settings_changed.emit()
+	hud.refresh(session)
+	if popup:
+		popup.refresh_paid_label()
 	market.art.prices = profile.enabled("prices")
 	market.art.queue_redraw()
 

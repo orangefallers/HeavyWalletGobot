@@ -36,12 +36,12 @@ func header() -> void:
 	step_label = text_line("", Rect2(20, 10, 450, 48), 23, GOLD)
 	update_step()
 	text_line("練習中　／　不限時", Rect2(485, 10, 310, 48), 21, MINT)
-	balance_label = text_line("餘額  $%d" % practice.cash.value_of(practice.wallet), Rect2(818, 10, 216, 48), 21)
+	balance_label = text_line(tr("餘額  $%d") % practice.cash.value_of(practice.wallet), Rect2(818, 10, 216, 48), 21)
 	button("離開教學", Rect2(1070, 9, 178, 48), leave)
 
 
 func update_step() -> void:
-	step_label.text = "教學 %d / 5　　%s" % [practice.step, TITLES[practice.step - 1]]
+	step_label.text = tr("教學 %d / 5　　%s") % [practice.step, tr(TITLES[practice.step - 1])]
 
 
 func draw_market(cancelled := false) -> void:
@@ -58,7 +58,7 @@ func draw_market(cancelled := false) -> void:
 		if item.sold:
 			info = "已購買"
 		var left: int = SHOPS[i] - 148
-		var shop := button("\n\n%s\n%s" % [item.product, info], Rect2(left, 175, 296, 195), visit.bind(i))
+		var shop := button("\n\n%s\n%s" % [tr(item.product), tr(info)], Rect2(left, 175, 296, 195), visit.bind(i))
 		var snack := Snack.new()
 		snack.mouse_filter = MOUSE_FILTER_IGNORE
 		snack.index = item.icon
@@ -77,7 +77,7 @@ func draw_market(cancelled := false) -> void:
 	panel(Rect2(62, 546, 1156, 144), INK, GOLD)
 	message = text_line("", Rect2(87, 555, 1106, 120), 22)
 	if cancelled:
-		message.text = "已收回所有貨幣。正式遊戲取消就停表，已用的時間不會退回。\n點一下%s，重新練習這筆付款。" % practice.stalls[practice.completed].product
+		message.text = tr("已收回所有貨幣。正式遊戲取消就停表，已用的時間不會退回。\n點一下%s，重新練習這筆付款。") % tr(practice.stalls[practice.completed].product)
 	elif practice.step == 1:
 		message.text = "歡迎來到 Heavy Wallet！在時間內買完所有商品，讓錢包保持輕盈。\n把錢花完就能過關。先點一下幸福地瓜球！"
 	elif practice.step == 4:
@@ -146,9 +146,9 @@ func card(title: String, points: Variant = null) -> void:
 
 func first_purchase() -> void:
 	var receipt := practice.first_result
-	card("試付 1000 元　・　%d 分" % receipt.points, receipt.points)
+	card(tr("試付 1000 元　・　%d 分") % receipt.points, receipt.points)
 	text_line("找回 975 元。原本的一枚 5 元，加上店家找回的一枚……", Rect2(145, 214, 990, 51), 24)
-	balance_label.text = "試付後  $%d" % practice.cash.value_of(receipt.wallet)
+	balance_label.text = tr("試付後  $%d") % practice.cash.value_of(receipt.wallet)
 	for x in [477, 673]:
 		var token := Tender.new()
 		add_child(token)
@@ -175,9 +175,9 @@ func compare() -> void:
 		var x: int = 189 + i * 468
 		var accent := score_color(receipt.points)
 		panel(Rect2(x, 210, 434, 181), Color("25203d"), accent)
-		text_line("付 %d 元" % (1000 + i * 5), Rect2(x, 220, 434, 46), 25, accent)
-		text_line("找回 %d 元　共 %d 個貨幣" % [practice.cash.value_of(receipt.change), practice.cash.count_of(receipt.change)], Rect2(x, 273, 434, 42), 21)
-		text_line("錢包重量 %d　／　%d 分" % [receipt.after, receipt.points], Rect2(x, 321, 434, 47), 24, accent)
+		text_line(tr("付 %d 元") % (1000 + i * 5), Rect2(x, 220, 434, 46), 25, accent)
+		text_line(tr("找回 %d 元　共 %d 個貨幣") % [practice.cash.value_of(receipt.change), practice.cash.count_of(receipt.change)], Rect2(x, 273, 434, 42), 21)
+		text_line(tr("錢包重量 %d　／　%d 分") % [receipt.after, receipt.points], Rect2(x, 321, 434, 47), 24, accent)
 	text_line("鈔票和硬幣每個都算一個重量。找零本身不扣分。\n多餘重量每次結帳都會扣分，直到你把它花掉。", Rect2(163, 409, 954, 102), 23)
 	button("怎麼計分？", Rect2(312, 544, 308, 65), scoring)
 	button("繼續逛", Rect2(656, 544, 308, 65), next_shop, true)
@@ -196,13 +196,13 @@ func next_shop() -> void:
 
 
 func independent_purchase(result: Dictionary) -> void:
-	card("蜜酥雞排　・　%d 分" % result.points, result.points)
-	text_line("錢包重量　%d → %d" % [result.before, result.after], Rect2(155, 220, 970, 75), 34, MINT)
-	var note := "找回 %d 元。下一攤會沿用你現在的鈔票和硬幣。" % practice.cash.value_of(result.change)
+	card(tr("蜜酥雞排　・　%d 分") % result.points, result.points)
+	text_line(tr("錢包重量　%d → %d") % [result.before, result.after], Rect2(155, 220, 970, 75), 34, MINT)
+	var note := tr("找回 %d 元。下一攤會沿用你現在的鈔票和硬幣。") % practice.cash.value_of(result.change)
 	if result.change.is_empty():
 		note = "剛好付清！錢包輕了 4 個，獎勵 12 分！"
 	text_line(note, Rect2(150, 310, 980, 60), 23)
-	text_line("基礎 100　　重複付款 −%d　　多餘重量 −%d　　減重 ＋%d" % [result.repeated * 10, result.excess * 5, result.reduced * 3], Rect2(150, 405, 980, 58), 22, GOLD)
+	text_line(tr("基礎 100　　重複付款 −%d　　多餘重量 −%d　　減重 ＋%d") % [result.repeated * 10, result.excess * 5, result.reduced * 3], Rect2(150, 405, 980, 58), 22, GOLD)
 	button("前往最後一攤", Rect2(466, 540, 348, 68), next_shop, true)
 
 

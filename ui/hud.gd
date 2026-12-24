@@ -35,17 +35,23 @@ class Stock extends Control:
 				HORIZONTAL_ALIGNMENT_CENTER, icon_size.x, pixels, Tender.INK)
 		var x := origin.x + icon_size.x
 		draw_string(Tender.FACE, Vector2(x, 31), "×", HORIZONTAL_ALIGNMENT_CENTER, 16, 16, Color("bfb9d6"))
-		var color := Color("fff1cf") if count else Color("968da9")
+		var color := Color.WHITE if count else Color("b4b3c9")
 		if warning:
-			color = Color("ff565f")
-		draw_string(Tender.FACE, Vector2(x + 16, 32), str(count),
-				HORIZONTAL_ALIGNMENT_LEFT, 28, 20, color)
+			color = Color("ff7279")
+		var digits := str(count)
+		var font_size := 28
+		var available := size.x - x - 18
+		while Tender.FACE.get_string_size(digits, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > available and font_size > 16:
+			font_size -= 1
+		var baseline := Vector2(x + 16, 25 + roundf(font_size * 0.37))
+		draw_string_outline(Tender.FACE, baseline, digits, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 1, color)
+		draw_string(Tender.FACE, baseline, digits, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, color)
 
 
 func configure(number: int, hard: bool, session) -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel(Rect2(0, 0, 1280, 70), INK)
-	text_line("%02d   %s" % [number, Stages.DATA[number - 1].name], Rect2(15, 9, 214, 50), 24, GOLD)
+	formatted_line("%02d   %s", [number, Stages.DATA[number - 1].name], Rect2(10, 9, 222, 50), 23, GOLD)
 	text_line(mode_name(hard), Rect2(230, 9, 80, 50), 19, MINT)
 	clock_label = text_line("", Rect2(344, 6, 154, 54), 30)
 	progress_label = text_line("", Rect2(511, 9, 332, 50), 20)
@@ -74,8 +80,8 @@ func refresh_clock(session) -> void:
 
 func refresh(session) -> void:
 	refresh_clock(session)
-	progress_label.text = "已購  %d / %d       得分  %d" % [session.completed, session.stalls.size(), session.score]
-	balance_label.text = "餘額  $%d" % session.cash.value_of(session.wallet)
+	progress_label.text = tr("已購  %d / %d       得分  %d") % [session.completed, session.stalls.size(), session.score]
+	balance_label.text = tr("餘額  $%d") % session.cash.value_of(session.wallet)
 	for item in inventory:
 		item.count = session.wallet.get(item.coin, 0)
 		item.warning = session.cash.can_consolidate(item.coin, item.count)

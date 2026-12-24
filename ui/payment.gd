@@ -41,7 +41,7 @@ func display(index: int, game, stage_number: int) -> void:
 	icon.scale = Vector2(1.25, 1.25)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(icon)
-	text_line("攤位 %02d　%s" % [index + 1, stall.product], Rect2(208, 108, 492, 74), 30)
+	formatted_line("攤位 %02d　%s", [index + 1, stall.product], Rect2(208, 108, 492, 74), 30)
 	text_line(str(stall.label), Rect2(706, 102, 340, 84), 47, GOLD)
 	button("×", Rect2(1128, 108, 62, 58), cancel_payment)
 	add_pause_button()
@@ -141,10 +141,15 @@ func refresh_offer() -> void:
 		tray_slots[coin].update_count(count)
 		wallet_slots[coin].mouse_filter = MOUSE_FILTER_STOP if state == State.PAYING else MOUSE_FILTER_IGNORE
 	var paid: int = session.cash.value_of(offer)
-	paid_label.text = "已付金額　$%d" % paid
+	refresh_paid_label()
 	confirm_button.disabled = state != State.PAYING or paid < session.stalls[stall_index].price
 	clear_button.disabled = offer.is_empty()
 	hint.visible = offer.is_empty()
+
+
+func refresh_paid_label() -> void:
+	if state in [State.OPENING, State.PAYING]:
+		paid_label.text = tr("已付金額　$%d") % session.cash.value_of(offer)
 
 
 func cancel_payment() -> void:
@@ -173,8 +178,10 @@ func show_change(result: Dictionary, before: int) -> void:
 	panel(Rect2(135, 133, 1010, 480))
 	add_pause_button()
 	var amount: int = session.cash.value_of(result.change)
-	var message := "剛好付清" if amount == 0 else "找回 $%d" % amount
-	text_line(message, Rect2(188, 209, 904, 80), 40, GOLD)
+	if amount == 0:
+		text_line("剛好付清", Rect2(188, 209, 904, 80), 40, GOLD)
+	else:
+		formatted_line("找回 $%d", [amount], Rect2(188, 209, 904, 80), 40, GOLD)
 	transition = create_tween()
 	var width: float = 1000.0 / session.cash.coins.size()
 	for i in session.cash.coins.size():
@@ -212,7 +219,7 @@ func show_score(result: Dictionary, before: int) -> void:
 		points.add_theme_color_override("font_shadow_color", Color("39ffcc88"))
 		points.add_theme_constant_override("shadow_outline_size", 6)
 	var after: int = session.cash.count_of(session.wallet)
-	text_line("錢包重量　%d → %d" % [before, after], Rect2(360, 220, 560, 48), 25, MINT)
+	formatted_line("錢包重量　%d → %d", [before, after], Rect2(360, 220, 560, 48), 25, MINT)
 	var names := ["購物基礎分", "付款時間", "重複付款", "多餘重量", "減重獎勵"]
 	var values := [100, -result.seconds, -10 * result.repeated, -5 * result.excess, 3 * result.reduced]
 	for i in names.size():

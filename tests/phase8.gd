@@ -1,6 +1,7 @@
 extends SceneTree
 
 const RoundGame = preload("res://core/round.gd")
+const English = preload("res://core/english.gd")
 const Practice = preload("res://core/practice.gd")
 const Profile = preload("res://ui/profile.gd")
 const Lanes = preload("res://world/lanes.gd")
@@ -225,6 +226,18 @@ func check_lesson() -> bool:
 func check_profile(path: String) -> bool:
 	var profile := Profile.new(path)
 	check(not profile.asked() and profile.unlocked() == 1, "首次遊玩")
+	check(profile.language() == "zh_TW", "預設使用繁體中文")
+	profile.set_language("en")
+	profile = Profile.new(path)
+	check(profile.language() == "en" and not profile.asked(), "英文設定重載與首次提示分離")
+	English.install(profile.language())
+	for stage in RoundGame.Stages.DATA:
+		for source in [stage.name] + stage.products:
+			check(TranslationServer.translate(source) != source, "缺少英文翻譯 " + source)
+	check(str(TranslationServer.translate("已付金額　$%d")) % 105 == "Offered  $105", "英文付款金額")
+	profile.set_language("zh_TW")
+	TranslationServer.set_locale(Profile.new(path).language())
+	check(TranslationServer.translate("開始遊戲") == "開始遊戲", "重新切回繁體中文")
 	profile.acknowledge_prompt()
 	for key in ["prices", "music", "effects"]:
 		check(profile.enabled(key), key + " 預設開啟")

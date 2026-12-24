@@ -15,7 +15,7 @@ func display(number: int, hard: bool, game, bonus: int, record: bool) -> void:
 	var best := "—" if ranks.is_empty() else str(ranks[0].points)
 	panel(Rect2(0, 0, 1280, 720), Color("100c22ee"), INK)
 	panel(Rect2(137, 51, 1006, 610))
-	text_line("%s　／　%s模式" % [Stages.DATA[number - 1].name, mode_name(hard)], Rect2(180, 72, 920, 42), 21, MUTED)
+	text_line(tr("%s　／　%s模式") % [tr(Stages.DATA[number - 1].name), tr(mode_name(hard))], Rect2(180, 72, 920, 42), 21, MUTED)
 	text_line(title, Rect2(180, 119, 920, 70), 41, GOLD)
 	var seconds := floori(game.remaining)
 	var stats := [
@@ -31,14 +31,14 @@ func display(number: int, hard: bool, game, bonus: int, record: bool) -> void:
 		var y := 207 + floori(i / 3.0) * 97
 		text_line(stats[i][0], Rect2(x, y, 290, 32), 18, MUTED)
 		text_line(stats[i][1], Rect2(x, y + 32, 290, 48), 28)
-	text_line("總分　%d" % game.score, Rect2(190, 397, 900, 68), 42, MINT)
+	text_line(tr("總分　%d") % game.score, Rect2(190, 397, 900, 68), 42, MINT)
 	var note := "本局未通關，不列入排行榜"
 	if won:
-		note = "新紀錄！" if record else "通關成績已結算"
+		note = tr("新紀錄！") if record else tr("通關成績已結算")
 	if won and not hard and number == Stages.DATA.size() and profile.hard_unlocked():
-		note += "　・　困難模式已解鎖"
+		note += tr("　・　困難模式已解鎖")
 	if won and number < Stages.DATA.size():
-		note += "　・　下一關　" + str(Stages.DATA[number].name)
+		note += tr("　・　下一關　") + tr(Stages.DATA[number].name)
 	text_line(note, Rect2(190, 467, 900, 42), 21, GOLD)
 	var can_advance := won and number < Stages.DATA.size()
 	var left := 179 if can_advance else 296

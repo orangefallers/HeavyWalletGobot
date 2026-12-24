@@ -16,6 +16,7 @@ var entering := false
 
 
 func _ready() -> void:
+	preload("res://core/english.gd").install(profile.language())
 	fit_desktop_window()
 	theme = Theme.new()
 	var face := FontVariation.new()
