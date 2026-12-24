@@ -27,6 +27,11 @@ func configure(number: int, hard: bool, session) -> void:
 	refresh(session)
 
 
+func set_inventory_visible(value: bool) -> void:
+	for item in inventory:
+		item.visible = value
+
+
 func refresh_clock(session) -> void:
 	var seconds := ceili(session.remaining)
 	clock_label.text = "%02d:%02d" % [floori(seconds / 60.0), seconds % 60]

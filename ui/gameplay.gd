@@ -32,7 +32,6 @@ func configure(game, number: int, difficult: bool) -> void:
 	add_child(market)
 	market.mount(session, profile.enabled("prices"), number)
 	market.arrived.connect(show_stall)
-	market.pause_requested.connect(pause_game)
 	add_child(hud)
 	hud.recenter.connect(market.recenter)
 	hud.pause_requested.connect(pause_game)
@@ -42,6 +41,7 @@ func configure(game, number: int, difficult: bool) -> void:
 func show_stall(index: int) -> void:
 	current_stall = index
 	hud.center_button.hide()
+	hud.set_inventory_visible(false)
 	popup = Payment.instantiate()
 	add_child(popup)
 	popup.closed.connect(finish_close)
@@ -74,6 +74,7 @@ func finish_close() -> void:
 	current_stall = -1
 	market.art.queue_redraw()
 	hud.center_button.show()
+	hud.set_inventory_visible(true)
 	market.set_blocked(false)
 	hud.refresh(session)
 
@@ -88,6 +89,13 @@ func show_result() -> void:
 		popup.hide()
 		popup.queue_free()
 		popup = null
+	# Expiry can also occur while focus loss synchronizes the clock.
+	display_result.call_deferred()
+
+
+func display_result() -> void:
+	if not is_inside_tree():
+		return
 	var result = Result.instantiate()
 	result.profile = profile
 	add_child(result)
@@ -107,6 +115,11 @@ func _input(event: InputEvent) -> void:
 			pause_game()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and session != null:
+		pause_game()
+
+
 func pause_game() -> void:
 	if ended or session.paused:
 		return
@@ -116,6 +129,13 @@ func pause_game() -> void:
 			return
 	session.paused = true
 	market.set_blocked(true)
+	# Focus notifications traverse the tree. Freeze now, attach UI after traversal.
+	show_pause_layer.call_deferred()
+
+
+func show_pause_layer() -> void:
+	if not is_inside_tree() or ended or not session.paused or is_instance_valid(pause_layer):
+		return
 	pause_layer = PauseMenu.instantiate()
 	add_child(pause_layer)
 	pause_layer.profile = profile
@@ -132,6 +152,9 @@ func update_settings() -> void:
 
 
 func resume_game() -> void:
+	if not session.paused or not is_instance_valid(pause_layer):
+		return
+	pause_layer.hide()
 	pause_layer.queue_free()
 	pause_layer = null
 	session.paused = false

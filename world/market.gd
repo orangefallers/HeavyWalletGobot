@@ -1,12 +1,10 @@
 extends Control
 
 signal arrived(index: int)
-signal pause_requested
 
 const Lanes = preload("res://world/lanes.gd")
 const Walker = preload("res://world/walker.gd")
 const Artwork = preload("res://world/market_art.gd")
-const SPEED := 240.0
 var lanes: Lanes
 var art := Artwork.new()
 var actor := Walker.new()
@@ -133,7 +131,7 @@ func _process(delta: float) -> void:
 	if blocked or target < 0 or session.paused:
 		return
 	animation_time += delta
-	var budget := SPEED * delta
+	var budget := Walker.SPEED * delta
 	while budget > 0 and waypoint < path.size():
 		var destination := path[waypoint]
 		var direction := actor.position.direction_to(destination)
@@ -164,8 +162,3 @@ func _draw() -> void:
 		var area: Rect2 = lanes.shops[target]
 		var tip := area.get_center() - camera_offset - Vector2(0, 82 + sin(animation_time * 6) * 6)
 		draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-18, -20), tip + Vector2(18, -20)]), Color("ffdc48"))
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_inside_tree() and session != null:
-		pause_requested.emit()

@@ -64,6 +64,9 @@ func difficulty() -> void:
 
 
 func enter(number: int, hard: bool) -> void:
+	if hard and not profile.hard_unlocked():
+		difficulty()
+		return
 	if entering or number < 1 or number > profile.unlocked():
 		return
 	entering = true

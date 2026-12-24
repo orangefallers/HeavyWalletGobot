@@ -51,6 +51,15 @@ func check_scoring() -> bool:
 	var exact := cash.settle({10: 3}, {10: 3}, 30, 0)
 	var change := cash.settle({10: 3, 5: 1}, {10: 3, 5: 1}, 34, 0)
 	check(exact.points == 109 and change.points == exact.points, "淨減重相同")
+	# Isolate a final payment with less than a full second left.
+	var game := RoundGame.new()
+	game.cash = cash
+	game.stalls = [{"price": 5, "sold": false}]
+	game.wallet = {5: 1}
+	game.open_payment(0)
+	game.advance(199.5)
+	var last := game.confirm(game.wallet)
+	check(game.completed == 1 and game.score == -96 and last.bonus == 0, "負分仍可通關")
 	var digital := RoundGame.Cash.new(RoundGame.Stages.DATA[3].coins)
 	check(digital.settle({100: 1}, {100: 1}, 20, 0).change == {16: 5}, "第四關找回 80")
 	return true
@@ -215,14 +224,16 @@ func check_profile(path: String) -> bool:
 		check(not profile.enabled(key), key + " 自動保存")
 	profile.complete_tutorial()
 	check(profile.unlocked() == 1 and profile.ranks(1, false).is_empty(), "教學不解鎖或上榜")
+	check(not profile.hard_unlocked(), "新存檔關閉困難模式")
 	for stage in range(1, 5):
 		for hard in [true, false]:
-			var base: int = stage * 100 + int(hard)
+			var base: int = stage * 100 + int(hard) - 300
 			check(profile.ranks(stage, hard).is_empty(), "榜單隔離")
 			for offset in [0, -5, -1, -3, -2, -4]:
 				profile.record_clear(stage, hard, base + offset, 10)
 			profile.record_clear(stage, hard, base, 10.5)
 			profile = Profile.new(path)
+			check(profile.hard_unlocked() == (stage == 4 and not hard), "四關基本都通關後才可選困難")
 			var entries := profile.ranks(stage, hard)
 			if not check(entries.size() == 5, "前五名"):
 				return false

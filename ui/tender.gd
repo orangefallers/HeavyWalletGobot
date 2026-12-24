@@ -5,8 +5,12 @@ signal moved(coin: int, amount: int)
 
 const FACE = preload("res://assets/fonts/NotoSansTC.ttf")
 const INK := Color("171630")
-const GOLD := Color("ffca63")
-const MINT := Color("7ee6ce")
+const COLORS := {
+	1: "d2d9eb", 5: "ffa169", 8: "b4eb54", 10: "ffda46",
+	16: "f78ade", 50: "64dbff", 100: "ff676f", 200: "65de87",
+	500: "bc91ff", 800: "e5bf78", 1000: "719eff", 1600: "82ebbb",
+	2000: "49e0ce", 5000: "ff84b6", 10000: "fff1c7",
+}
 var denomination: int
 var quantity := 0
 var in_tray := false
@@ -63,7 +67,7 @@ func _gui_input(event: InputEvent) -> void:
 			ghost.mouse_filter = MOUSE_FILTER_IGNORE
 			ghost.z_index = 2
 			var bg := StyleBoxFlat.new()
-			bg.bg_color = GOLD
+			bg.bg_color = Color(COLORS[denomination])
 			ghost.add_theme_stylebox_override("normal", bg)
 			ghost.add_theme_color_override("font_color", INK)
 			ghost.add_theme_font_size_override("font_size", 24)
@@ -74,16 +78,37 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var hot := quantity > 0 and (held or Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()))
-	var tint := MINT if denomination >= 100 else GOLD
-	if quantity == 0:
-		tint = Color("807997")
+	var tint := Color(COLORS[denomination])
 	draw_rect(Rect2(Vector2.ZERO, size), Color("43395e") if hot else Color("302b49"))
 	if hot:
 		draw_rect(Rect2(Vector2.ZERO, size), tint, false, 2)
-	var x := floorf(size.x / 2)
-	if denomination >= 100:
-		draw_texture(preload("res://assets/pixel/note.png"), Vector2(x - 44, 6), tint)
-	else:
-		draw_texture(preload("res://assets/pixel/coin.png"), Vector2(x - 26, 5), tint)
-	draw_string(FACE, Vector2(0, 37), str(denomination), HORIZONTAL_ALIGNMENT_CENTER, size.x, 19, INK)
-	draw_string(FACE, Vector2(0, 79), "× %d" % quantity, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17, tint)
+	var title_color := tint if quantity > 0 else Color("968da9")
+	draw_string(FACE, Vector2(0, 21), str(denomination), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, title_color)
+	if quantity == 0:
+		return
+	var note := denomination >= 100
+	var texture: Texture2D = preload("res://assets/pixel/note.png") if note else preload("res://assets/pixel/coin.png")
+	var shape := texture.get_size()
+	var area := size - Vector2(8, 31)
+	# Choose the largest non-overlapping grid for this denomination.
+	var columns := 1
+	var factor := 0.0
+	for n in range(1, quantity + 1):
+		var rows := ceili(float(quantity) / n)
+		var fit := minf(area.x / (n * shape.x), area.y / (rows * shape.y))
+		if fit > factor:
+			factor = fit
+			columns = n
+	var cell := (shape * minf(factor, 1.0)).floor()
+	var top := 26.0 + (area.y - ceili(float(quantity) / columns) * cell.y) / 2.0
+	for i in quantity:
+		var row := floori(float(i) / columns)
+		var used := mini(columns, quantity - row * columns)
+		var x := (size.x - used * cell.x) / 2.0 + (i % columns) * cell.x
+		var pos := Vector2(x, top + row * cell.y).floor()
+		draw_texture_rect(texture, Rect2(pos, cell), false, tint)
+		var digits := str(denomination)
+		var pixels := mini(18, floori(minf(cell.y * 0.46, cell.x * 1.05 / digits.length())))
+		if pixels >= 10:
+			draw_string(FACE, pos + Vector2(0, floorf(cell.y * 0.47 + pixels * 0.35)),
+					digits, HORIZONTAL_ALIGNMENT_CENTER, cell.x, pixels, INK)

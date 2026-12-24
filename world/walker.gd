@@ -1,5 +1,6 @@
 extends Node2D
 
+const SPEED := 360.0
 const SHEET = preload("res://assets/pixel/walker.png")
 
 var facing := Vector2.UP

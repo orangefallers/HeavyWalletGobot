@@ -102,7 +102,7 @@ func _process(delta: float) -> void:
 	if not is_equal_approx(feet.x, destination.x):
 		waypoint.y = feet.y
 	var direction := feet.direction_to(waypoint)
-	feet = feet.move_toward(waypoint, delta * 240.0)
+	feet = feet.move_toward(waypoint, delta * Walker.SPEED)
 	actor.position = feet
 	actor.pose(direction, floori((feet.x + feet.y) / 24) % 4)
 	if feet.is_equal_approx(destination):
@@ -136,16 +136,17 @@ func review(result: Dictionary) -> void:
 				complete()
 
 
-func card(title: String) -> void:
+func card(title: String, points: Variant = null) -> void:
 	clear_view()
 	header()
 	panel(Rect2(122, 111, 1036, 553))
-	text_line(title, Rect2(150, 133, 980, 65), 34, GOLD)
+	var heading := "★  %s  ★" % title if points != null and points >= 100 else title
+	text_line(heading, Rect2(150, 133, 980, 65), 34, score_color(points) if points != null else GOLD)
 
 
 func first_purchase() -> void:
 	var receipt := practice.first_result
-	card("試付 1000 元　・　%d 分" % receipt.points)
+	card("試付 1000 元　・　%d 分" % receipt.points, receipt.points)
 	text_line("找回 975 元。原本的一枚 5 元，加上店家找回的一枚……", Rect2(145, 214, 990, 51), 24)
 	balance_label.text = "試付後  $%d" % practice.cash.value_of(receipt.wallet)
 	for x in [477, 673]:
@@ -172,7 +173,7 @@ func compare() -> void:
 	for i in 2:
 		var receipt: Dictionary = [practice.first_result, comparison][i]
 		var x: int = 189 + i * 468
-		var accent := GOLD if i == 0 else MINT
+		var accent := score_color(receipt.points)
 		panel(Rect2(x, 210, 434, 181), Color("25203d"), accent)
 		text_line("付 %d 元" % (1000 + i * 5), Rect2(x, 220, 434, 46), 25, accent)
 		text_line("找回 %d 元　共 %d 個貨幣" % [practice.cash.value_of(receipt.change), practice.cash.count_of(receipt.change)], Rect2(x, 273, 434, 42), 21)
@@ -184,7 +185,7 @@ func compare() -> void:
 
 func scoring() -> void:
 	card("每筆交易怎麼計分？")
-	text_line("購物基礎分　＋100　　每筆最低 1 分\n付款每完整秒　−1　　重複付出又找回每個　−10\n多餘重量每個　−5　　淨減少重量每個　＋3\n通關剩餘每完整秒　＋4", Rect2(155, 225, 970, 223), 25)
+	text_line("購物基礎分　＋100　　單筆和總分都可能為負\n付款每完整秒　−1　　重複付出又找回每個　−10\n多餘重量每個　−5　　淨減少重量每個　＋3\n通關剩餘每完整秒　＋4", Rect2(155, 225, 970, 223), 25)
 	text_line("教學不倒數，示範得分不計時間。", Rect2(180, 451, 920, 52), 21, MINT)
 	button("回到比較", Rect2(481, 540, 318, 66), compare, true)
 
@@ -195,7 +196,7 @@ func next_shop() -> void:
 
 
 func independent_purchase(result: Dictionary) -> void:
-	card("蜜酥雞排　・　%d 分" % result.points)
+	card("蜜酥雞排　・　%d 分" % result.points, result.points)
 	text_line("錢包重量　%d → %d" % [result.before, result.after], Rect2(155, 220, 970, 75), 34, MINT)
 	var note := "找回 %d 元。下一攤會沿用你現在的鈔票和硬幣。" % practice.cash.value_of(result.change)
 	if result.change.is_empty():

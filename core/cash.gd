@@ -85,5 +85,5 @@ func settle(wallet: Dictionary, offer: Dictionary, price: int, seconds: float) -
 	var score := 100 - floori(seconds) - 10 * repeated - 5 * excess + 3 * reduced
 	return {
 		"wallet": after, "change": change, "seconds": floori(seconds),
-		"repeated": repeated, "excess": excess, "reduced": reduced, "points": maxi(1, score),
+		"repeated": repeated, "excess": excess, "reduced": reduced, "points": score,
 	}

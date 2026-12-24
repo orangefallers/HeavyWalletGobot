@@ -23,7 +23,10 @@ func _initialize() -> void:
 	check(money.settle({1000: 1}, {1000: 1}, 501, 0).points == 100, "必要找零")
 	check(money.settle(wallet, {5: 2}, 5, 0).is_empty(), "庫存不足")
 	check(money.settle(wallet, {5: 1}, 25, 0).is_empty(), "付款不足")
-	check(money.settle(wallet, wallet, 5, 150).points == 1, "交易最低分")
+	check(money.settle(wallet, wallet, 5, 150).points == -57, "重複付款與耗時可造成負分")
+	for seconds in [44, 45, 46, 50, 60]:
+		var receipt := money.settle(wallet, {1000: 1}, 5, seconds)
+		check(receipt.points == 45 - seconds, "分數跨越零點 " + str(seconds))
 	var digital = GameRound.Cash.new(GameRound.Stages.DATA[3].coins)
 	check(digital.make_cash(80) == {16: 5}, "第四關沒有 80 元")
 	check(digital.weight(16000) == 10, "第四關上限")

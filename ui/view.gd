@@ -80,5 +80,19 @@ func screen(title: String, subtitle: String, back: Callable) -> void:
 	button("‹  返回", Rect2(177, 548, 150, 56), back)
 
 
+static func score_color(points: int) -> Color:
+	if points >= 100:
+		return MINT
+	if points >= 90:
+		return GOLD
+	if points >= 60:
+		return Color("84bdff")
+	if points > 50:
+		return Color("ffa064")
+	if points > 0:
+		return Color("ff646d")
+	return Color("aaa9b6") if points == 0 else Color("ff3249")
+
+
 func mode_name(difficult: bool) -> String:
 	return "困難" if difficult else "基本"

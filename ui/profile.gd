@@ -57,6 +57,14 @@ func ranks(stage: int, hard: bool) -> Array:
 	return data.get_value("ranks", "%d_%d" % [stage, int(hard)], [])
 
 
+# Each nonempty basic leaderboard proves at least one clear, including old saves.
+func hard_unlocked() -> bool:
+	for stage in range(1, 5):
+		if ranks(stage, false).is_empty():
+			return false
+	return true
+
+
 func record_clear(stage: int, hard: bool, points: int, remaining: float) -> void:
 	var entries := ranks(stage, hard)
 	var entry := {"points": points, "seconds": remaining, "date": Time.get_date_string_from_system()}

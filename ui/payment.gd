@@ -51,7 +51,7 @@ func display(index: int, game, stage_number: int) -> void:
 	paid_label = text_line("", Rect2(130, 383, 436, 62), 29, PAPER)
 	clear_button = button("清空", Rect2(628, 385, 178, 58), clear_offer)
 	confirm_button = button("確認付款", Rect2(822, 385, 326, 58), confirm_payment, true)
-	text_line("我的錢包　／　可用數量", Rect2(132, 453, 1016, 42), 19, MINT)
+	text_line("我的錢包", Rect2(132, 453, 1016, 42), 19, MINT)
 	var width: float = TRAY.size.x / game.cash.coins.size()
 	for i in game.cash.coins.size():
 		var coin: int = game.cash.coins[i]
@@ -199,7 +199,17 @@ func show_score(result: Dictionary, before: int) -> void:
 	panel(Rect2(0, 70, 1280, 650), Color("100c22cc"), INK)
 	panel(Rect2(320, 115, 640, 505))
 	add_pause_button()
-	var points := text_line("+%d" % result.points, Rect2(360, 140, 560, 82), 54, GOLD)
+	var high: bool = result.points >= 100
+	if high:
+		panel(Rect2(423, 135, 434, 84), Color("17454c"), MINT)
+	var negative: bool = result.points < 0
+	var title := "+%d" if result.points > 0 else "%d"
+	if high:
+		title = "★   +%d   ★"
+	var points := text_line(title % result.points, Rect2(360, 136, 560, 82), 54, score_color(result.points))
+	if high:
+		points.add_theme_color_override("font_shadow_color", Color("39ffcc88"))
+		points.add_theme_constant_override("shadow_outline_size", 6)
 	var after: int = session.cash.count_of(session.wallet)
 	text_line("錢包重量　%d → %d" % [before, after], Rect2(360, 220, 560, 48), 25, MINT)
 	var names := ["購物基礎分", "付款時間", "重複付款", "多餘重量", "減重獎勵"]
@@ -208,13 +218,20 @@ func show_score(result: Dictionary, before: int) -> void:
 		text_line(names[i], Rect2(394, 278 + 44 * i, 210, 40), 21)
 		text_line("%+d" % values[i], Rect2(683, 278 + 44 * i, 180, 40), 22, MINT if values[i] >= 0 else GOLD)
 	text_line("點擊略過", Rect2(530, 526, 220, 56), 20, MUTED)
-	if result.points == 1:
-		text_line("單筆最低 1 分", Rect2(681, 526, 240, 56), 18, GOLD)
 	transition = create_tween()
 	points.pivot_offset = points.size / 2
 	points.scale = Vector2.ONE * 0.75
 	transition.tween_property(points, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	transition.tween_interval(1.25)
+	if high:
+		transition.tween_property(points, "scale", Vector2.ONE * 1.12, 0.14)
+		transition.tween_property(points, "scale", Vector2.ONE, 0.16)
+	elif negative:
+		var center := points.position.x
+		for offset in [-10, 9, -6, 4, -2, 0]:
+			transition.tween_property(points, "position:x", center + offset, 0.05)
+			var opacity := 0.45 if offset in [9, -2] else 1.0
+			transition.parallel().tween_property(points, "modulate:a", opacity, 0.05)
+	transition.tween_interval(0.95 if high or negative else 1.25)
 	transition.tween_callback(close_window)
 
 
