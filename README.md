@@ -97,3 +97,20 @@ core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付�
 ## Phase 8 回歸驗收
 
 tests/phase1.gd 保留核心規則案例。tests/phase8.gd 以固定亂數種子驗收四關路線、雙難度完整交易、出題歷史、教學、設定與排行榜。兩者都是獨立 SceneTree 腳本。執行方式與互動驗收項目見[驗收清單](docs/ACCEPTANCE.md)。
+
+## Phase 9 網頁發行
+
+[開啟 Heavy Wallet](https://orangefallers.github.io/HeavyWalletGobot/) · [查看部署紀錄](https://github.com/orangefallers/HeavyWalletGobot/actions/workflows/pages.yml)
+
+推送 main 或在 Actions 的 Publish Heavy Wallet 選擇 main 手動執行。建置會驗證 Godot 4.8 官方下載檔，匯入資源，以單執行緒 Web 範本匯出，檢查主要檔案後只發布 exports/web 目錄。Pages 使用 GitHub Actions 作為來源。可比對線上 version.txt 和 Git 提交編號確認版本。
+
+本機安裝 Godot 4.8 和 Web 範本後，在專案根目錄執行以下命令。godot 可替換為本機執行檔路徑。
+
+```sh
+mkdir -p exports/web
+godot --headless --import
+godot --headless --export-release Web exports/web/index.html
+python3 -m http.server 8000 --bind 127.0.0.1 --directory exports/web
+```
+
+瀏覽器開啟 http://127.0.0.1:8000/ 。本機預覽和 GitHub Pages 分別儲存進度。匯出產物已由 .gitignore 排除。
