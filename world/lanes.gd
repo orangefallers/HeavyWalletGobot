@@ -5,7 +5,9 @@ const WEST := [1, 6, 4, 9, 15, 17, 5, 2, 14, 16]
 const EAST := [3, 12, 19, 13, 18, 10, 7, 20, 8, 11]
 const START := Vector2(752, 2100)
 const SIZE := Vector2(1504, 2392)
-const VIEW := Vector2(1280, 720)
+# The market is clipped between the two HUD bars. All routes stay in world units.
+const VIEW := Vector2(1600, 720)
+const FOLLOW_ANCHOR := VIEW * 0.5 + Vector2(0, 20)
 const TEMP := 1000
 var stage: int
 var spawn := START
@@ -25,6 +27,12 @@ func _init(number := 1) -> void:
 		2: shopping_district()
 		3: summer_festival()
 		4: space_station()
+
+
+func camera_origin(requested: Vector2) -> Vector2:
+	var span := bounds - VIEW
+	var centered := span.min(Vector2.ZERO) * 0.5
+	return requested.clamp(centered, span.max(centered)).round()
 
 
 func night_market() -> void:

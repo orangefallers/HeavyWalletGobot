@@ -19,6 +19,11 @@ func weight(amount: int) -> int:
 	return minimum[amount]
 
 
+# Map hints consider each denomination separately and never change the wallet.
+func can_consolidate(coin: int, count: int) -> bool:
+	return count > 1 and coin < coins[0] and weight(coin * count) < count
+
+
 func can_open(amount: int) -> bool:
 	var largest: int = coins[0]
 	return amount >= largest and weight(amount) == 1 + weight(amount - largest)

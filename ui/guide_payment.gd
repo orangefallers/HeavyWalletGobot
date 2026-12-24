@@ -21,7 +21,7 @@ func begin_payment() -> void:
 	focus_ring = Focus.new()
 	add_child(focus_ring)
 	if session.step == 4:
-		button("提示", Rect2(952, 454, 180, 44), reveal_hint)
+		button("提示", Rect2(1008, 451, 180, 40), reveal_hint)
 	super.begin_payment()
 
 

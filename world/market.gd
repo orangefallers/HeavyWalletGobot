@@ -27,7 +27,9 @@ var animation_time := 0.0
 func mount(game, show_prices: bool, stage: int) -> void:
 	lanes = Lanes.new(stage)
 	session = game
+	position = Vector2(0, 70)
 	size = Lanes.VIEW
+	scale = Vector2.ONE * (1280.0 / Lanes.VIEW.x)
 	clip_contents = true
 	art.lanes = lanes
 	art.stalls = session.stalls
@@ -39,7 +41,7 @@ func mount(game, show_prices: bool, stage: int) -> void:
 	recenter()
 	# Frame the northern pair of station bays at spawn instead of empty corridors.
 	if stage == 4:
-		move_camera(actor.position - Vector2(640, 560))
+		move_camera(actor.position - Vector2(size.x * 0.5, size.y - 104))
 	mouse_exited.connect(clear_pointer)
 
 
@@ -58,11 +60,11 @@ func clear_pointer() -> void:
 
 func recenter() -> void:
 	following = true
-	move_camera(actor.position - Vector2(640, 380))
+	move_camera(actor.position - Lanes.FOLLOW_ANCHOR)
 
 
 func move_camera(offset: Vector2) -> void:
-	camera_offset = offset.clamp(Vector2.ZERO, lanes.bounds - Lanes.VIEW).round()
+	camera_offset = lanes.camera_origin(offset)
 	art.position = -camera_offset
 	queue_redraw()
 
@@ -101,7 +103,7 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func update_hover(point: Vector2) -> void:
-	hover = shop_at(point)
+	hover = shop_at(point) if Rect2(Vector2.ZERO, size).has_point(point) else -1
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if hover >= 0 else Control.CURSOR_ARROW
 	queue_redraw()
 
@@ -147,7 +149,7 @@ func _process(delta: float) -> void:
 		finish_walk()
 		return
 	if following:
-		move_camera(actor.position - Vector2(640, 380))
+		move_camera(actor.position - Lanes.FOLLOW_ANCHOR)
 	if not dragging:
 		update_hover(get_local_mouse_position())
 	queue_redraw()

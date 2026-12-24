@@ -7,15 +7,16 @@ signal open_settings
 
 func home() -> void:
 	clear_view()
-	panel(Rect2(102, 150, 570, 274))
+	panel(Rect2(90, 165, 594, 300))
 	var wallet := TextureRect.new()
 	wallet.texture = preload("res://assets/pixel/wallet.png")
-	wallet.position = Vector2(138, 204)
+	wallet.position = Vector2(128, 207)
+	wallet.scale = Vector2(1.25, 1.25)
 	wallet.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(wallet)
-	text_line("HEAVY", Rect2(268, 174, 380, 105), 72, PAPER)
-	text_line("WALLET", Rect2(268, 257, 380, 112), 72, GOLD)
-	text_line("逛夜市　・　花光錢　・　讓錢包更輕", Rect2(102, 366, 570, 42), 21, MINT)
+	text_line("HEAVY", Rect2(288, 188, 370, 105), 72, PAPER)
+	text_line("WALLET", Rect2(288, 280, 370, 112), 72, GOLD)
+	text_line("逛夜市　・　花光錢　・　讓錢包更輕", Rect2(90, 397, 594, 42), 23, MINT)
 	panel(Rect2(750, 121, 416, 448))
 	text_line("夜 市 開 張", Rect2(750, 141, 416, 50), 26, GOLD)
 	button("開始遊戲", Rect2(792, 210, 332, 68), start_pressed, true)

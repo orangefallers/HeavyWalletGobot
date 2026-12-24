@@ -19,7 +19,7 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 
 ## Phase 2 選單
 
-主場景以 1280 × 720 呈現。ui/menu.gd 負責切換畫面，首次詢問、選關、設定及排行榜各自管理畫面狀態。ui/profile.gd 將設定、提示、教學完成、解鎖和排名分開保存。音效與音樂播放元件分別指定 effects、music 匯流排。
+主場景以 1920 × 1080 為基準。介面沿用 1280 × 720 邏輯座標，在根節點放大 1.5 倍。地圖單獨縮放至 0.8 倍，在上下欄間顯示 1600 × 720 世界單位。視窗依 16:9 等比例縮放。ui/menu.gd 負責切換畫面，首次詢問、選關、設定及排行榜各自管理畫面狀態。ui/profile.gd 將設定、提示、教學完成、解鎖和排名分開保存。音效與音樂播放元件分別指定 effects、music 匯流排。
 
 - 四關共用 Gameplay 場景。選關、重試、下一關皆經過關卡解鎖檢查，正式進入困難模式時更新出題歷史。
 - 首次開始遊戲先詢問是否教學，主選單可隨時重練。
@@ -29,7 +29,7 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 ## Phase 3 寧夏夜市
 
 - world/lanes.gd 依 STAGE_MAPS.svg 排列 20 個攤位及停靠點。道路以 AStar2D 表示，兩條縱街在北端、中央與南口相連。移動途中換攤會在腳下的道路暫時插入起點。
-- world/market.gd 處理左鍵選攤、拖曳空白地面、鏡頭邊界、回到人物及每秒 240 px 的移動。world/market_art.gd 繪製街道與攤位，world/walker.gd 繪製四方向人物。攤位索引從 0 起算，圖面編號從 01 起算。
+- world/market.gd 處理左鍵選攤、拖曳空白地面、鏡頭邊界、回到人物及每秒 360 世界單位 的移動。world/market_art.gd 繪製街道與攤位，world/walker.gd 繪製四方向人物。攤位索引從 0 起算，圖面編號從 01 起算。
 - 正式進入第一關時建立一次 session。點攤後跟隨人物，抵達才發出 arrived(index)。商品視窗顯示該局標價，按 × 可取消並回到地圖。
 - Esc、P 或暫停按鈕可開啟選單，切換視窗自動暫停。重開會重新抽價。主動放棄不列入排行榜。
 
@@ -87,7 +87,7 @@ core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付�
 
 ## Phase 7 像素美術、動畫與聲音
 
-- assets/pixel/goods1–4.png 依 core/stages.gd 商品順序由左至右、由上至下排列，每列 5 格，每格 64 × 64。地圖以半尺寸繪製。walker.png 每格 32 × 48，依序為下、上、左、右各四格。tiles.png 每關各一格 32 × 32 路面。
+- assets/pixel/goods1–4.png 依 core/stages.gd 商品順序由左至右、由上至下排列，每列 5 格，每格 64 × 64。地圖圖示使用 40 × 40 世界單位，付款商品圖使用 80 × 80 介面單位。walker.png 每格 32 × 48，依序為下、上、左、右各四格。tiles.png 每關各一格 32 × 32 路面。
 - 介面採用 [Fusion Pixel Font 12px 繁中](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10)，缺字回退至 Noto Sans TC。相關授權位於 assets/fonts/fusion/OFL.txt 和 LICENSES 目錄。
 - GameAudio 在讀取設定後等待第一次按鍵、滑鼠或觸控操作。主選單和教學沿用寧夏夜市主題，進入各關後切換循環曲目，結算保留該關配樂。音樂與音效可分別關閉。
 - assets/audio 收錄 AI 生成後剪輯的四首 Ogg Vorbis 配樂及十種音效。付款最後十秒每秒提示一次。收付款、找零、得分及結算仍有獨立視覺回饋。

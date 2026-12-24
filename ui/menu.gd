@@ -16,6 +16,7 @@ var entering := false
 
 
 func _ready() -> void:
+	fit_desktop_window()
 	theme = Theme.new()
 	var face := FontVariation.new()
 	face.base_font = preload("res://assets/fonts/fusion/fusion-pixel-12px-proportional-zh_tw.ttf")
@@ -23,6 +24,23 @@ func _ready() -> void:
 	theme.default_font = face
 	apply_audio()
 	home()
+
+
+# Resize the native window only. The canvas and Web layout keep the same aspect.
+func fit_desktop_window() -> void:
+	if not OS.has_feature("pc") or OS.has_feature("web"):
+		return
+	var window := get_window()
+	if window.mode != Window.MODE_WINDOWED or window.is_embedded():
+		return
+	var usable := DisplayServer.screen_get_usable_rect(window.current_screen)
+	var available := usable.size - Vector2i(32, 64)
+	if available.x <= 0 or available.y <= 0:
+		return
+	var units := floori(minf(available.x / 16.0, available.y / 9.0))
+	if window.size.x > available.x or window.size.y > available.y:
+		window.size = Vector2i(16, 9) * maxi(1, units)
+		window.position = usable.position + (usable.size - window.size) / 2
 
 
 func apply_audio() -> void:

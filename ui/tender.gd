@@ -76,6 +76,12 @@ func _gui_input(event: InputEvent) -> void:
 			ghost.position = event.position - Vector2(30, 22)
 
 
+static func texture_for(coin: int) -> Texture2D:
+	if coin >= 100:
+		return preload("res://assets/pixel/note.png")
+	return preload("res://assets/pixel/coin.png")
+
+
 func _draw() -> void:
 	var hot := quantity > 0 and (held or Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()))
 	var tint := Color(COLORS[denomination])
@@ -86,8 +92,7 @@ func _draw() -> void:
 	draw_string(FACE, Vector2(0, 21), str(denomination), HORIZONTAL_ALIGNMENT_CENTER, size.x, 18, title_color)
 	if quantity == 0:
 		return
-	var note := denomination >= 100
-	var texture: Texture2D = preload("res://assets/pixel/note.png") if note else preload("res://assets/pixel/coin.png")
+	var texture := texture_for(denomination)
 	var shape := texture.get_size()
 	var area := size - Vector2(8, 31)
 	# Choose the largest non-overlapping grid for this denomination.

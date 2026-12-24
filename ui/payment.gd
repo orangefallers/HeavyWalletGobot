@@ -9,7 +9,7 @@ signal clock_changed
 const Tender = preload("res://ui/tender.gd")
 const Product = preload("res://ui/product_icon.gd")
 const Snack = preload("res://ui/snack_icon.gd")
-const TRAY := Rect2(132, 226, 1016, 144)
+const TRAY := Rect2(88, 208, 1104, 162)
 enum State { OPENING, PAYING, CHANGE, SCORE, CLOSING, EXPIRED }
 
 var state := State.OPENING
@@ -32,32 +32,33 @@ func display(index: int, game, stage_number: int) -> void:
 	stall_index = index
 	var stall: Dictionary = game.stalls[index]
 	panel(Rect2(0, 70, 1280, 650), Color("100c22ce"), INK)
-	panel(Rect2(96, 90, 1088, 566))
+	panel(Rect2(60, 86, 1160, 564))
 	var icon = Snack.new() if stage_number == 1 else Product.new()
 	if stage_number != 1:
 		icon.stage = stage_number
 	icon.index = stall.get("icon", index)
-	icon.position = Vector2(154, 126)
+	icon.position = Vector2(115, 106)
+	icon.scale = Vector2(1.25, 1.25)
 	icon.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(icon)
-	text_line("攤位 %02d　%s" % [index + 1, stall.product], Rect2(228, 117, 460, 74), 28)
-	text_line(str(stall.label), Rect2(700, 112, 310, 84), 43, GOLD)
-	button("×", Rect2(1090, 116, 58, 54), cancel_payment)
+	text_line("攤位 %02d　%s" % [index + 1, stall.product], Rect2(208, 108, 492, 74), 30)
+	text_line(str(stall.label), Rect2(706, 102, 340, 84), 47, GOLD)
+	button("×", Rect2(1128, 108, 62, 58), cancel_payment)
 	add_pause_button()
 	panel(TRAY, Color("24203d"), Color("615478"))
-	text_line("付 款 區", Rect2(150, 229, 140, 37), 19, MINT)
-	text_line("點擊已選貨幣即可收回", Rect2(731, 229, 400, 37), 17, MUTED)
-	hint = text_line("點擊下方貨幣，或拖曳到這裡", Rect2(233, 267, 814, 90), 23, MUTED)
-	paid_label = text_line("", Rect2(130, 383, 436, 62), 29, PAPER)
-	clear_button = button("清空", Rect2(628, 385, 178, 58), clear_offer)
-	confirm_button = button("確認付款", Rect2(822, 385, 326, 58), confirm_payment, true)
+	text_line("付 款 區", Rect2(100, 211, 140, 37), 19, MINT)
+	text_line("點擊已選貨幣即可收回", Rect2(776, 211, 400, 37), 19, MUTED)
+	hint = text_line("點擊下方貨幣，或拖曳到這裡", Rect2(233, 253, 814, 102), 23, MUTED)
+	paid_label = text_line("", Rect2(88, 383, 460, 62), 29, PAPER)
+	clear_button = button("清空", Rect2(652, 383, 184, 62), clear_offer)
+	confirm_button = button("確認付款", Rect2(852, 383, 340, 62), confirm_payment, true)
 	text_line("我的錢包", Rect2(132, 453, 1016, 42), 19, MINT)
 	var width: float = TRAY.size.x / game.cash.coins.size()
 	for i in game.cash.coins.size():
 		var coin: int = game.cash.coins[i]
 		var x: float = TRAY.position.x + i * width
-		wallet_slots[coin] = add_slot(coin, Rect2(x + 4, 508, width - 8, 94), false)
-		tray_slots[coin] = add_slot(coin, Rect2(x + 4, 269, width - 8, 92), true)
+		wallet_slots[coin] = add_slot(coin, Rect2(x + 4, 496, width - 8, 112), false)
+		tray_slots[coin] = add_slot(coin, Rect2(x + 4, 250, width - 8, 112), true)
 	refresh_offer()
 	modulate.a = 0
 	transition = create_tween()
@@ -239,7 +240,7 @@ func _input(event: InputEvent) -> void:
 	if frozen or state != State.SCORE:
 		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if event.position.y >= 70:
+		if (make_input_local(event) as InputEventMouseButton).position.y >= 70:
 			get_viewport().set_input_as_handled()
 			skip_score()
 

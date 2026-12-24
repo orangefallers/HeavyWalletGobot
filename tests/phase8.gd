@@ -39,6 +39,10 @@ func _initialize() -> void:
 
 func check_scoring() -> bool:
 	var cash := RoundGame.Cash.new(RoundGame.Stages.DATA[0].coins)
+	check(not cash.can_consolidate(100, 4) and cash.can_consolidate(100, 5), "百元進位邊界")
+	check(cash.can_consolidate(100, 7) and not cash.can_consolidate(1000, 7), "百元與最高面額")
+	var city := RoundGame.Cash.new(RoundGame.Stages.DATA[1].coins)
+	check(city.can_consolidate(100, 2) and not city.can_consolidate(200, 2) and city.can_consolidate(200, 3), "第二關依實際最少張數提示")
 	for first in [501, 499]:
 		var a := cash.settle({1000: 1}, {1000: 1}, first, 0)
 		var b := cash.settle(a.wallet, a.wallet, 1000 - first, 0)
@@ -61,6 +65,7 @@ func check_scoring() -> bool:
 	var last := game.confirm(game.wallet)
 	check(game.completed == 1 and game.score == -96 and last.bonus == 0, "負分仍可通關")
 	var digital := RoundGame.Cash.new(RoundGame.Stages.DATA[3].coins)
+	check(not digital.can_consolidate(16, 5) and digital.can_consolidate(8, 2), "數位世界沒有 80 元")
 	check(digital.settle({100: 1}, {100: 1}, 20, 0).change == {16: 5}, "第四關找回 80")
 	return true
 
@@ -114,6 +119,12 @@ func check_routes(number: int) -> bool:
 		origins.append(a.lerp(b, 0.5))
 	for i in 20:
 		var target := lanes.graph.get_point_position(lanes.stops[i])
+		var camera := lanes.camera_origin(target - Lanes.FOLLOW_ANCHOR)
+		var visible_area := Rect2(camera, Lanes.VIEW)
+		check(visible_area.has_point(target) and visible_area.encloses(lanes.shops[i]),
+				tag + "抵達時攤位完整可見 " + str(i + 1))
+		if lanes.bounds.x < Lanes.VIEW.x:
+			check(camera.x * 2 == lanes.bounds.x - Lanes.VIEW.x, tag + "窄地圖置中")
 		for origin in origins:
 			var path := lanes.route(origin, i)
 			check(not path.is_empty() and path[0] == origin and path[-1] == target,

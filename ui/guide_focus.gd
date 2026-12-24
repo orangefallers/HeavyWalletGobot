@@ -17,8 +17,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	if not is_instance_valid(target) or not target.is_visible_in_tree():
 		return
-	var area := target.get_global_rect()
-	area.position -= global_position
+	var area := get_global_transform().affine_inverse() * target.get_global_rect()
 	var yellow := Color("ffda53")
 	draw_rect(area.grow(5), yellow, false, 3)
 	var edge := area.position + Vector2(area.size.x / 2, -10 - 4 * sin(time * 6))

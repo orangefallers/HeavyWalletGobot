@@ -26,15 +26,15 @@ var icons := {}
 
 
 func _ready() -> void:
-	# Reuse the payment illustrations at half size on every sign.
+	# Reuse the payment illustrations at 40 world pixels on every sign.
 	for index in lanes.shops:
 		var icon = Snack.new() if lanes.stage == 1 else Product.new()
 		if lanes.stage != 1:
 			icon.stage = lanes.stage
 		icon.index = index
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		icon.position = lanes.shops[index].position + Vector2(18, 18)
-		icon.scale = Vector2(0.5, 0.5)
+		icon.position = lanes.shops[index].position + Vector2(14, 14)
+		icon.scale = Vector2(0.625, 0.625)
 		add_child(icon)
 		icons[index] = icon
 
@@ -58,7 +58,8 @@ func lamp(x: float, y: float) -> void:
 
 func _draw() -> void:
 	var palette: Array = THEMES[lanes.stage - 1]
-	draw_rect(Rect2(Vector2.ZERO, lanes.bounds), Color(palette[0]))
+	var padding: Vector2 = (lanes.VIEW - lanes.bounds).max(Vector2.ZERO) * 0.5
+	draw_rect(Rect2(-padding, lanes.bounds + 2.0 * padding), Color(palette[0]))
 	match lanes.stage:
 		2: city_blocks()
 		3: riverbanks()
@@ -152,7 +153,7 @@ func draw_shop(index: int, area: Rect2) -> void:
 	rect(x + 10, y + 94, 248, 44, DARK)
 	caption(x + 12, y + 125, 58, "%02d" % (index + 1), 20, GOLD)
 	var label := str(stall.label) if prices else "點擊選購"
-	caption(x + 66, y + 126, 180, label, 24, PAPER)
+	caption(x + 66, y + 126, 180, label, 26, PAPER)
 	if stall.sold:
 		draw_rect(area, Color("19152de6"))
 		caption(x, y + 84, 268, "✓  已購買", 24, GOLD)

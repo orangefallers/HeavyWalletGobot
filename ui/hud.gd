@@ -7,7 +7,39 @@ var center_button: Button
 var clock_label: Label
 var progress_label: Label
 var balance_label: Label
-var inventory: Array[Label] = []
+var inventory: Array[Stock] = []
+
+
+class Stock extends Control:
+	const Tender = preload("res://ui/tender.gd")
+	var coin: int
+	var count := 0
+	var warning := false
+
+	func _init(value: int, area: Rect2) -> void:
+		coin = value
+		position = area.position.round()
+		size = area.size
+		mouse_filter = MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var note := coin >= 100
+		var icon_size := Vector2(66, 36) if note else Vector2(44, 44)
+		var origin := ((size - Vector2(icon_size.x + 44, icon_size.y)) / 2).round()
+		var tint := Color(Tender.COLORS[coin])
+		if count == 0:
+			tint = tint.darkened(0.42)
+		draw_texture_rect(Tender.texture_for(coin), Rect2(origin, icon_size), false, tint)
+		var pixels := 13 if coin >= 10000 else 15
+		draw_string(Tender.FACE, Vector2(origin.x, 30), str(coin),
+				HORIZONTAL_ALIGNMENT_CENTER, icon_size.x, pixels, Tender.INK)
+		var x := origin.x + icon_size.x
+		draw_string(Tender.FACE, Vector2(x, 31), "×", HORIZONTAL_ALIGNMENT_CENTER, 16, 16, Color("bfb9d6"))
+		var color := Color("fff1cf") if count else Color("968da9")
+		if warning:
+			color = Color("ff565f")
+		draw_string(Tender.FACE, Vector2(x + 16, 32), str(count),
+				HORIZONTAL_ALIGNMENT_LEFT, 28, 20, color)
 
 
 func configure(number: int, hard: bool, session) -> void:
@@ -19,11 +51,13 @@ func configure(number: int, hard: bool, session) -> void:
 	progress_label = text_line("", Rect2(511, 9, 332, 50), 20)
 	center_button = button("回到人物", Rect2(905, 10, 168, 46), recenter.emit)
 	button("暫停", Rect2(1090, 10, 162, 46), pause_requested.emit)
-	panel(Rect2(0, 645, 1280, 75), INK)
+	panel(Rect2(0, 646, 1280, 74), INK)
 	balance_label = text_line("", Rect2(10, 650, 210, 56), 23, GOLD)
 	var width: float = 1050.0 / session.cash.coins.size()
 	for i in session.cash.coins.size():
-		inventory.append(text_line("", Rect2(222 + i * width, 654, width, 50), 18))
+		var item := Stock.new(session.cash.coins[i], Rect2(222 + i * width, 654, width, 50))
+		add_child(item)
+		inventory.append(item)
 	refresh(session)
 
 
@@ -42,8 +76,7 @@ func refresh(session) -> void:
 	refresh_clock(session)
 	progress_label.text = "已購  %d / %d       得分  %d" % [session.completed, session.stalls.size(), session.score]
 	balance_label.text = "餘額  $%d" % session.cash.value_of(session.wallet)
-	for i in inventory.size():
-		var coin: int = session.cash.coins[i]
-		var count: int = session.wallet.get(coin, 0)
-		inventory[i].text = "%d × %d" % [coin, count]
-		inventory[i].add_theme_color_override("font_color", PAPER if count else MUTED)
+	for item in inventory:
+		item.count = session.wallet.get(item.coin, 0)
+		item.warning = session.cash.can_consolidate(item.coin, item.count)
+		item.queue_redraw()
