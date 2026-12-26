@@ -19,9 +19,55 @@ func weight(amount: int) -> int:
 	return minimum[amount]
 
 
-# Map hints consider each denomination separately and never change the wallet.
-func can_consolidate(coin: int, count: int) -> bool:
-	return count > 1 and coin < coins[0] and weight(coin * count) < count
+# Simulate merges on a copy. Each step consumes original pieces first, so
+# warnings never refer to a denomination absent from the actual wallet.
+func consolidation(wallet: Dictionary) -> Dictionary:
+	var stock := wallet.duplicate()
+	var warnings := {}
+	for i in range(coins.size() - 1, 0, -1):
+		var coin: int = coins[i]
+		var target: int = coins[i - 1]
+		# In Taipei, 200 and 500 are not divisible. Resolve both inputs
+		# together before continuing the 500 -> 1000 -> 2000 chain.
+		if coin == 100 and target == 200:
+			_merge_taipei(stock, warnings)
+		elif coin != 200 or target != 500:
+			_merge_groups(stock, warnings, coin, target)
+	for coin in warnings.keys():
+		if wallet.get(coin, 0) == 0:
+			warnings.erase(coin)
+	return {"excess": count_of(wallet) - count_of(stock), "warnings": warnings}
+
+
+func _merge_taipei(stock: Dictionary, warnings: Dictionary) -> void:
+	var hundreds: int = stock.get(100, 0)
+	var twos: int = stock.get(200, 0)
+	# Any 1000 made of hundreds and twos consumes five pairs' worth.
+	# Reserve one original hundred for a possible leftover 500 before
+	# pairing the rest. An even number of hundreds can leave one unused.
+	var remainder := (100 * hundreds + 200 * twos) % 1000
+	if hundreds > 0 and remainder >= 500:
+		var used_twos := mini(2, twos)
+		stock[200] = twos - used_twos
+		stock[100] = hundreds - (5 - 2 * used_twos)
+		stock[500] = stock.get(500, 0) + 1
+		warnings[100] = true
+		if used_twos > 0:
+			warnings[200] = true
+	_merge_groups(stock, warnings, 100, 200)
+	_merge_groups(stock, warnings, 200, 1000)
+
+
+func _merge_groups(stock: Dictionary, warnings: Dictionary, coin: int, target: int) -> void:
+	assert(target % coin == 0)
+	@warning_ignore("integer_division")
+	var size := target / coin
+	var count: int = stock.get(coin, 0)
+	if count >= size:
+		stock[coin] = count % size
+		@warning_ignore("integer_division")
+		stock[target] = stock.get(target, 0) + count / size
+		warnings[coin] = true
 
 
 func can_open(amount: int) -> bool:
@@ -65,6 +111,10 @@ func count_of(cash: Dictionary) -> int:
 	return total
 
 
+static func strategy_points(repeated: int, excess: int, reduced: int) -> int:
+	return 100 - 10 * repeated - 5 * excess + 3 * reduced
+
+
 # Pure settlement: invalid offers cannot modify inventory.
 func settle(wallet: Dictionary, offer: Dictionary, price: int, seconds: float) -> Dictionary:
 	if price <= 0 or seconds < 0:
@@ -85,9 +135,9 @@ func settle(wallet: Dictionary, offer: Dictionary, price: int, seconds: float) -
 	for coin in change:
 		after[coin] = after.get(coin, 0) + change[coin]
 		repeated += mini(offer.get(coin, 0), change[coin])
-	var excess := count_of(after) - weight(value_of(after))
+	var excess: int = consolidation(after).excess
 	var reduced := maxi(0, count_of(wallet) - count_of(after))
-	var score := 100 - floori(seconds) - 10 * repeated - 5 * excess + 3 * reduced
+	var score := strategy_points(repeated, excess, reduced) - floori(seconds)
 	return {
 		"wallet": after, "change": change, "seconds": floori(seconds),
 		"repeated": repeated, "excess": excess, "reduced": reduced, "points": score,

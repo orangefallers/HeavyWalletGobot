@@ -59,6 +59,7 @@ func _input(event: InputEvent) -> void:
 
 
 func select_stage(number: int) -> void:
+	music.pitch_scale = 1.0
 	var track: AudioStreamOggVorbis = TRACKS[number - 1]
 	if music.stream != track:
 		track.loop = true
@@ -73,11 +74,22 @@ func sync_music() -> void:
 		music.play()
 
 
-func play_effect(key: String) -> void:
+# Change playback speed in place, preserving the current track and playhead.
+func update_countdown(seconds: float, delta: float) -> void:
+	var speed := 1.0
+	if seconds > 0 and seconds <= 30:
+		speed = 1.04 + 0.08 * (1.0 - seconds / 30.0)
+		if seconds <= 10:
+			speed += 0.08 * (1.0 - seconds / 10.0)
+	music.pitch_scale = move_toward(music.pitch_scale, speed, delta * 0.45)
+
+
+func play_effect(key: String, pitch := 1.0) -> void:
 	if not unlocked or not effects_enabled:
 		return
 	var voice := voices[cursor]
 	cursor = (cursor + 1) % voices.size()
 	voice.stream = SOUNDS[key]
+	voice.pitch_scale = pitch
 	voice.volume_db = -10 if key == "step" else -2
 	voice.play()

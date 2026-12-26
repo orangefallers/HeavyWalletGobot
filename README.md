@@ -1,12 +1,12 @@
 # Heavy Wallet
 
-[遊戲規格 v2.1](docs/GAME_SPEC.md) · [四關路線圖](docs/STAGE_MAPS.svg)
+[遊戲規格 v2.3](docs/GAME_SPEC.md) · [四關路線圖](docs/STAGE_MAPS.svg)
 
 Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關地圖、付款及結算。
 
 - core/stages.gd 定義四關面額、基本定價與依攤位編號排列的商品。
 - core/questions.gd 產生基本價格及困難算式，用 user://heavy_wallet_questions.cfg 保存三局識別碼。
-- core/cash.gd 使用最少貨幣數量表，處理開局、找零與分數。錢包、付款及找零皆用整數面額對應數量，沒有的鍵視為零。
+- core/cash.gd 使用最少貨幣數量表處理開局與找零。地圖標紅與多餘重量扣分共用 consolidation，僅計算可直接合併成單一面額的組合。錢包、付款及找零皆用整數面額對應數量，沒有的鍵視為零。
 - core/round.gd 管理單局狀態。介面只讀取 wallet 和 stalls，不直接修改庫存。
 
 ## 串接順序
@@ -14,7 +14,7 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 1. 每次正式進入新地圖呼叫 start(關卡 1～4, 是否困難)，回傳 OK 才顯示攤位。困難模式此時寫入歷史，預覽題目時只用 generate。生成最多重試 128 次，失敗回傳 ERR_CANT_CREATE。
 2. 以 stalls 的索引 0～19 對應圖上的 01～20，介面顯示 product 與 label。付款視窗可操作時呼叫 open_payment(index)。
 3. 每幀呼叫 advance(delta)，暫停期間設定 paused。付款區獨立保留已選數量，按清空只清掉選擇，按取消呼叫 cancel() 並清除選擇。
-4. confirm(offer) 回傳空字典表示未成交。成功時讀取 change、points 與 bonus。completed 等於 20 即通關，remaining 歸零則失敗。獎勵已計入 score。
+4. confirm(offer) 回傳空字典表示未成交。成功時讀取 change、points、grade、combo 與時間獎勵 bonus。completed 等於 20 即通關，remaining 歸零則失敗。獎勵已計入 score。
 5. tests/phase1.gd 為獨立 SceneTree 驗收腳本，使用記憶體內的困難題目紀錄，不寫玩家歷史。
 
 ## Phase 2 選單
@@ -55,8 +55,10 @@ Phase 1 提供 Godot 4.8 純 GDScript 核心。主場景已接入選單、四關
 - ui/payment.gd 管理淡入、付款、找零、得分、淡出和逾時。ui/tender.gd 處理手勢與庫存顯示。offer 是暫存選擇，只有 round.confirm 成功時才修改庫存及攤位狀態。
 - 付款視窗淡入 0.2 秒後開始倒數，依單調時鐘推進 round.advance。確認、暫停、取消前同步尚未計入的時間。不要在其他節點重複推進回合。暫停保留選擇並凍結動畫，取消不退回已用時間。
 - 單筆與累計分數可為零或負數。負分仍可通關、解鎖及上榜。
-- 成交後依面額顯示找零動畫，得分明細持續 1.5 秒，可點擊略過。HUD 更新後，同一攤不可重購。最後一筆成交立即記錄通關並解鎖，分數已包含剩餘時間獎勵。
-- ui/result.gd 顯示交易累計、時間獎勵、總分與最高分。失敗不上榜。重試沿用難度重新抽價，重新選關先回難易度。下一關沿用難度，第四關通關後顯示全關完成。
+- 成交後依面額顯示找零動畫，得分明細持續 1.5 秒，可點擊略過。HUD 更新後，同一攤不可重購。最後一筆成交立即記錄通關並解鎖，分數已包含剩餘時間、Combo 與全完美獎勵。
+- core/payment_rating.gd 以付款前重量和成交後餘額的最輕重量計算最佳策略分，所有同分最佳付法都是 S。只顯示評價，不提供答案或分差。
+- 同一段連續 n 筆 S 累積 n × (n − 1) 分。通關才發放各段總和，20 筆全 S 額外加 120，最高共 500 分。transactions 只計交易，score 含通關獎勵。
+- ui/result.gd 顯示評價分布、最高連擊、交易累計、時間獎勵、通關加成、總分與最高分。失敗不上榜。重試沿用難度重新抽價，重新選關先回難易度。下一關沿用難度，第四關通關後顯示全關完成。
 
 ## Phase 5 四關地圖
 
@@ -85,7 +87,7 @@ world/market_art.gd 依關卡繪製街區與攤位。第一關使用 ui/snack_ic
 
 core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付款介面，ui/guide_focus.gd 繪製提示。關閉地圖標價時仍可依攤名操作。
 
-本機存檔沿用 user://heavy_wallet_profile.cfg。首次詢問選擇只標記 tutorial/asked，完成才寫入 tutorial/finished。主選單首次主動完成同時處理兩個旗標。重練中途退出不撤銷已完成紀錄。練習不更新解鎖、排行榜或 user://heavy_wallet_questions.cfg。正式遊戲的語言、三個開關、進度及八組排行榜仍由 Profile 儲存。
+本機存檔沿用 user://heavy_wallet_profile.cfg。首次詢問選擇只標記 tutorial/asked，完成才寫入 tutorial/finished。主選單首次主動完成同時處理兩個旗標。重練中途退出不撤銷已完成紀錄。練習不更新解鎖、排行榜或 user://heavy_wallet_questions.cfg。正式遊戲的語言、三個開關、進度及排行榜由 Profile 儲存。新版 ranks_combo 與舊版 ranks 分開排行，舊成績可查閱並保留解鎖效力。
 
 ## Phase 7 像素美術、動畫與聲音
 
@@ -96,7 +98,7 @@ core/practice.gd 管理獨立練習狀態，ui/guide_payment.gd 繼承正式付�
 
 ## Phase 8 回歸驗收
 
-tests/phase1.gd 保留核心規則案例。tests/phase8.gd 以固定亂數種子驗收四關路線、雙難度完整交易、出題歷史、教學、設定與排行榜。兩者都是獨立 SceneTree 腳本。執行方式與互動驗收項目見[驗收清單](docs/ACCEPTANCE.md)。
+tests/phase1.gd 保留核心規則案例。tests/phase8.gd 以固定亂數種子驗收四關路線、雙難度完整交易、出題歷史、教學、設定與排行榜。tests/consolidation.gd 驗證四關進位、地圖標紅與扣分。三者都是獨立 SceneTree 腳本。執行方式與互動驗收項目見[驗收清單](docs/ACCEPTANCE.md)。
 
 ## Phase 9 網頁發行
 

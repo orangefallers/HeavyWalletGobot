@@ -2,6 +2,19 @@ extends RefCounted
 
 # Keep source text and format arguments stable across languages and save files.
 const MESSAGES := {
+	"完美付款": "PERFECT",
+	"非常出色": "EXCELLENT",
+	"表現不錯": "GREAT",
+	"尚可": "GOOD",
+	"再接再厲": "KEEP TRYING",
+	"完美率": "Perfect rate",
+	"最高連擊": "Best combo",
+	"連擊獎勵": "Combo bonus",
+	"舊版成績": "Legacy scores",
+	"Combo 版": "Combo scores",
+	"查看舊版成績": "View legacy scores",
+	"查看新版成績": "View Combo scores",
+	"點擊揭曉總分": "Click to reveal score",
 	"遊戲設定": "Settings",
 	"變更立即生效，設定自動儲存在本機": "Changes are saved automatically on this device",
 	"開啟": "On",
@@ -113,6 +126,7 @@ const MESSAGES := {
 	"繼續逛": "Keep Shopping",
 	"每筆交易怎麼計分？": "How does scoring work?",
 	"購物基礎分　＋100　　單筆和總分都可能為負\n付款每完整秒　−1　　重複付出又找回每個　−10\n多餘重量每個　−5　　淨減少重量每個　＋3\n通關剩餘每完整秒　＋4": "Start at 100 points. Scores can go below zero.\n−1 per full second, −10 per piece paid and returned\n−5 per extra piece, +3 per unit of weight lost\nClear the stage for +4 per full second left.",
+	"正式遊戲連續獲得 S 可累積連擊獎勵，通關時最高加 500 分。": "Chain S grades in a stage to earn up to 500 bonus points on clear.",
 	"教學不倒數，示範得分不計時間。": "There is no time penalty in the tutorial.",
 	"回到比較": "Back to Comparison",
 	"蜜酥雞排　・　%d 分": "Honey Chicken  ·  %d pts",

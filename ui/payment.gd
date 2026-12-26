@@ -6,6 +6,13 @@ signal timed_out
 signal committed(bonus: int)
 signal clock_changed
 
+const ComboBadge = preload("res://ui/combo_badge.gd")
+const RATINGS := {
+	"S": ["完美付款", GOLD], "A": ["非常出色", MINT],
+	"B": ["表現不錯", Color("84bdff")], "C": ["尚可", Color("ffa064")],
+	"D": ["再接再厲", Color("ff7279")],
+}
+const WeightBurst = preload("res://ui/weight_burst.gd")
 const Tender = preload("res://ui/tender.gd")
 const Product = preload("res://ui/product_icon.gd")
 const Snack = preload("res://ui/snack_icon.gd")
@@ -25,6 +32,8 @@ var clear_button: Button
 var transition: Tween
 var frozen := false
 var last_tick := 0
+var burst: WeightBurst
+var badge: ComboBadge
 
 
 func display(index: int, game, stage_number: int) -> void:
@@ -87,9 +96,16 @@ func begin_payment() -> void:
 	refresh_offer()
 
 
-func _process(_delta: float) -> void:
-	if state == State.PAYING and not frozen:
+func _process(delta: float) -> void:
+	if frozen:
+		return
+	if state == State.PAYING:
 		sync_clock()
+	elif state == State.SCORE:
+		if burst:
+			burst.advance(delta)
+		if badge:
+			badge.advance(delta)
 
 
 # Also charge the fraction since the last frame before confirm, cancel or pause.
@@ -102,7 +118,7 @@ func sync_clock() -> bool:
 	last_tick = now
 	if previous != ceili(session.remaining):
 		if session.remaining > 0 and session.remaining <= 10:
-			GameAudio.play_effect("tick")
+			GameAudio.play_effect("tick", 1.18 if session.remaining <= 5 else 1.0)
 		clock_changed.emit()
 	if session.remaining <= 0:
 		state = State.EXPIRED
@@ -205,28 +221,39 @@ func show_score(result: Dictionary, before: int) -> void:
 	state = State.SCORE
 	clear_view()
 	panel(Rect2(0, 70, 1280, 650), Color("100c22cc"), INK)
-	panel(Rect2(320, 115, 640, 505))
+	panel(Rect2(320, 108, 640, 530))
 	add_pause_button()
+	var info: Array = RATINGS[result.grade]
+	var area := Rect2(365, 133, 550, 41)
+	if result.combo >= 2:
+		area.size.x = 313
+	formatted_line("%s   %s", [result.grade, info[0]], area, 24, info[1])
+	if result.grade == "S":
+		badge = ComboBadge.new(result.combo)
+		add_child(badge)
 	var high: bool = result.points >= 100
 	if high:
-		panel(Rect2(423, 135, 434, 84), Color("17454c"), MINT)
+		panel(Rect2(423, 186, 434, 78), Color("17454c"), MINT)
 	var negative: bool = result.points < 0
 	var title := "+%d" if result.points > 0 else "%d"
 	if high:
 		title = "★   +%d   ★"
-	var points := text_line(title % result.points, Rect2(360, 136, 560, 82), 54, score_color(result.points))
+	var points := text_line(title % result.points, Rect2(360, 185, 560, 78), 54, score_color(result.points))
 	if high:
 		points.add_theme_color_override("font_shadow_color", Color("39ffcc88"))
 		points.add_theme_constant_override("shadow_outline_size", 6)
 	var after: int = session.cash.count_of(session.wallet)
-	formatted_line("錢包重量　%d → %d", [before, after], Rect2(360, 220, 560, 48), 25, MINT)
+	formatted_line("錢包重量　%d → %d", [before, after], Rect2(360, 267, 560, 48), 25, MINT)
 	var names := ["購物基礎分", "付款時間", "重複付款", "多餘重量", "減重獎勵"]
 	var values := [100, -result.seconds, -10 * result.repeated, -5 * result.excess, 3 * result.reduced]
 	for i in names.size():
-		text_line(names[i], Rect2(394, 278 + 44 * i, 210, 40), 21)
-		text_line("%+d" % values[i], Rect2(683, 278 + 44 * i, 180, 40), 22, MINT if values[i] >= 0 else GOLD)
-	text_line("點擊略過", Rect2(530, 526, 220, 56), 20, MUTED)
+		text_line(names[i], Rect2(394, 318 + 42 * i, 210, 40), 21)
+		text_line("%+d" % values[i], Rect2(683, 318 + 42 * i, 180, 40), 22, MINT if values[i] >= 0 else GOLD)
+	text_line("點擊略過", Rect2(530, 551, 220, 56), 20, MUTED)
 	transition = create_tween()
+	if result.reduced > 0:
+		burst = WeightBurst.new(result.reduced, result.combo == 20)
+		add_child(burst)
 	points.pivot_offset = points.size / 2
 	points.scale = Vector2.ONE * 0.75
 	transition.tween_property(points, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

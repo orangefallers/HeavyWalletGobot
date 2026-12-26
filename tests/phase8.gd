@@ -22,6 +22,7 @@ func check(ok: bool, context: String) -> bool:
 func _initialize() -> void:
 	var history := prefix + "questions.cfg"
 	var profile := prefix + "profile.cfg"
+	check_ratings()
 	check(check_scoring(), "scoring 驗收執行完畢")
 	check(check_candidates(), "candidates 驗收執行完畢")
 	check(check_lesson(), "lesson 驗收執行完畢")
@@ -38,12 +39,51 @@ func _initialize() -> void:
 	quit(1 if failures else 0)
 
 
+func check_ratings() -> void:
+	for row in [[0, "S"], [1, "A"], [5, "A"], [6, "B"], [10, "B"], [11, "C"], [20, "C"], [21, "D"]]:
+		check(RoundGame.Rating.grade(row[0]) == row[1], "評價邊界 " + str(row))
+	var city := RoundGame.Cash.new(RoundGame.Stages.DATA[1].coins)
+	var wallet := {500: 1, 200: 1}
+	for row in [[{200: 1}, "S"], [{500: 1}, "S"], [wallet, "B"]]:
+		var rating := RoundGame.Rating.new()
+		var receipt := city.settle(wallet, row[0], 100, 15.9)
+		check(rating.record(city, wallet, 100, receipt) == row[1], "並列最佳解與耗時 " + str(row))
+	# Force selected non-S transactions by overpaying one note and getting it back.
+	for scenario in [[[], 380, 120, 20], [[5, 11, 17], 62, 0, 5], [[0, 1, 2], 272, 0, 17], [[], 0, 0, 19]]:
+		var game := RoundGame.new()
+		game.cash = RoundGame.Cash.new(RoundGame.Stages.DATA[0].coins)
+		game.wallet = {1000: 20}
+		for i in 20:
+			game.stalls.append({"price": 1000, "sold": false})
+		for i in 20:
+			check(game.open_payment(i), "連擊開啟")
+			if i == 19 and scenario[3] == 19:
+				game.advance(200)
+				check(game.rating.pending == 342 and game.score == game.transactions, "逾時不發放")
+				break
+			if i == 2:
+				game.cancel()
+				check(game.open_payment(i), "取消再開")
+			var miss: bool = scenario[0].has(i)
+			var receipt := game.confirm({1000: 2 if miss else 1})
+			check(receipt.grade == ("B" if miss else "S"), "重複付款評價")
+			if i < 19:
+				check(game.score == game.transactions and game.combo_bonus == 0, "通關前不入帳")
+		check(game.combo_bonus == scenario[1] and game.perfect_bonus == scenario[2], "分段獎勵 " + str(scenario))
+		check(game.rating.longest == scenario[3], "最高連擊")
+		var time_bonus := 800 if game.completed == 20 else 0
+		check(game.score == game.transactions + time_bonus + scenario[1] + scenario[2], "總分")
+		var final_score := game.score
+		check(game.confirm({1000: 1}).is_empty() and game.score == final_score, "不可重複發放")
+
+
 func check_scoring() -> bool:
 	var cash := RoundGame.Cash.new(RoundGame.Stages.DATA[0].coins)
-	check(not cash.can_consolidate(100, 4) and cash.can_consolidate(100, 5), "百元進位邊界")
-	check(cash.can_consolidate(100, 7) and not cash.can_consolidate(1000, 7), "百元與最高面額")
+	check(cash.consolidation({100: 7, 1000: 7}).warnings == {100: true}, "百元與最高面額")
 	var city := RoundGame.Cash.new(RoundGame.Stages.DATA[1].coins)
-	check(city.can_consolidate(100, 2) and not city.can_consolidate(200, 2) and city.can_consolidate(200, 3), "第二關依實際最少張數提示")
+	check(city.make_cash(600) == {500: 1, 100: 1}, "找零仍用最少張數")
+	check(city.consolidation({200: 3}).excess == 0, "不能拆成 500 與 100")
+	check(city.consolidation({200: 2, 100: 1}).excess == 2, "混合進位")
 	for first in [501, 499]:
 		var a := cash.settle({1000: 1}, {1000: 1}, first, 0)
 		var b := cash.settle(a.wallet, a.wallet, 1000 - first, 0)
@@ -66,8 +106,8 @@ func check_scoring() -> bool:
 	var last := game.confirm(game.wallet)
 	check(game.completed == 1 and game.score == -96 and last.bonus == 0, "負分仍可通關")
 	var digital := RoundGame.Cash.new(RoundGame.Stages.DATA[3].coins)
-	check(not digital.can_consolidate(16, 5) and digital.can_consolidate(8, 2), "數位世界沒有 80 元")
-	check(digital.settle({100: 1}, {100: 1}, 20, 0).change == {16: 5}, "第四關找回 80")
+	check(digital.consolidation({16: 5, 8: 2}).excess == 5, "數位世界兩組進位")
+	check(digital.settle({800: 1}, {800: 1}, 720, 0).change == {80: 1}, "第四關找回 80")
 	return true
 
 
@@ -190,11 +230,12 @@ func check_session(number: int, hard: bool, history: String, expected: Array) ->
 		points += result.points
 		check(result.seconds == 1 and result.bonus == (692 if i == 19 else 0), tag + "計時與獎勵")
 		check(game.cash.value_of(game.wallet) == total and not game.open_payment(i), tag + "金額守恆與重購")
-	check(total == 0 and game.completed == 20 and game.score == points + 692, tag + "通關")
+	check(total == 0 and game.completed == 20 and game.score == points + 692 + game.combo_bonus + game.perfect_bonus, tag + "通關")
 	var saved := RoundGame.Questions.new(history)
 	saved.load_history()
 	check(saved.recent == expected, tag + "最近三局")
 	check(game.start(number, hard, true) == OK, tag + "預覽重開")
+	check(game.rating.pending == 0 and game.rating.longest == 0 and game.rating.counts.S == 0, "重開清空連擊")
 	game.open_payment(0)
 	game.advance(200)
 	check(game.remaining == 0 and game.confirm(game.wallet).is_empty() and game.score == 0, tag + "逾時")
@@ -267,8 +308,14 @@ func check_profile(path: String) -> bool:
 	# Mark the older entry so an exact tie remains observable after reload.
 	var tied := profile.ranks(1, false)
 	tied[0].date = "2000-01-01"
-	profile.data.set_value("ranks", "1_0", tied)
+	profile.data.set_value(Profile.SCORE_TABLE, "1_0", tied)
 	profile.record_clear(1, false, tied[0].points, tied[0].seconds)
 	check(Profile.new(path).ranks(1, false)[0].date == "2000-01-01", "同分同秒先達成者優先")
 	check(Profile.new(path).unlocked() == 4 and profile.tutorial_finished(), "進度不倒退")
+	profile.data.erase_section_key(Profile.SCORE_TABLE, "4_0")
+	profile.data.set_value("ranks", "4_0", [{"points": 9999, "seconds": 1, "date": "2020-01-01"}])
+	check(profile.ranks(4, false).is_empty() and profile.hard_unlocked(), "舊成績保留解鎖")
+	profile.record_clear(4, false, 500, 5)
+	profile = Profile.new(path)
+	check(profile.ranks(4, false)[0].points == 500 and profile.ranks(4, false, true)[0].points == 9999, "新舊榜分離")
 	return true

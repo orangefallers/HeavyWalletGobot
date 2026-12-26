@@ -1,5 +1,6 @@
 extends RefCounted
 
+const SCORE_TABLE := "ranks_combo"
 const PATH := "user://heavy_wallet_profile.cfg"
 var data := ConfigFile.new()
 var storage_path: String
@@ -63,14 +64,18 @@ func unlocked() -> int:
 	return clampi(data.get_value("progress", "unlocked", 1), 1, 4)
 
 
-func ranks(stage: int, hard: bool) -> Array:
-	return data.get_value("ranks", "%d_%d" % [stage, int(hard)], [])
+func has_legacy_scores() -> bool:
+	return data.has_section("ranks")
+
+
+func ranks(stage: int, hard: bool, legacy := false) -> Array:
+	return data.get_value("ranks" if legacy else SCORE_TABLE, "%d_%d" % [stage, int(hard)], [])
 
 
 # Each nonempty basic leaderboard proves at least one clear, including old saves.
 func hard_unlocked() -> bool:
 	for stage in range(1, 5):
-		if ranks(stage, false).is_empty():
+		if ranks(stage, false).is_empty() and ranks(stage, false, true).is_empty():
 			return false
 	return true
 
@@ -84,6 +89,6 @@ func record_clear(stage: int, hard: bool, points: int, remaining: float) -> void
 			break
 		pos += 1
 	entries.insert(pos, entry)
-	data.set_value("ranks", "%d_%d" % [stage, int(hard)], entries.slice(0, 5))
+	data.set_value(SCORE_TABLE, "%d_%d" % [stage, int(hard)], entries.slice(0, 5))
 	data.set_value("progress", "unlocked", maxi(unlocked(), mini(stage + 1, 4)))
 	save()

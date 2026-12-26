@@ -7,7 +7,7 @@ const FACE = preload("res://assets/fonts/NotoSansTC.ttf")
 const INK := Color("171630")
 const COLORS := {
 	1: "d2d9eb", 5: "ffa169", 8: "b4eb54", 10: "ffda46",
-	16: "f78ade", 50: "64dbff", 100: "ff676f", 200: "65de87",
+	16: "f78ade", 50: "64dbff", 80: "ff9977", 100: "ff676f", 200: "65de87",
 	500: "bc91ff", 800: "e5bf78", 1000: "719eff", 1600: "82ebbb",
 	2000: "49e0ce", 5000: "ff84b6", 10000: "fff1c7",
 }

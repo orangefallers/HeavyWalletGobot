@@ -38,6 +38,19 @@ func configure(game, number: int, difficult: bool) -> void:
 	hud.configure(number, difficult, session)
 
 
+func _process(delta: float) -> void:
+	if session == null:
+		return
+	var paying: bool = not ended and not session.paused and session.active >= 0
+	var seconds: float = session.remaining if paying else 0.0
+	GameAudio.update_countdown(seconds, delta)
+	hud.animate_clock(seconds)
+
+
+func _exit_tree() -> void:
+	GameAudio.music.pitch_scale = 1.0
+
+
 func show_stall(index: int) -> void:
 	current_stall = index
 	hud.center_button.hide()
