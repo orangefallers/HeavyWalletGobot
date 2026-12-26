@@ -1,5 +1,6 @@
 extends RefCounted
 
+const PlayerName = preload("res://core/player_name.gd")
 const SCORE_TABLE := "ranks_combo"
 const PATH := "user://heavy_wallet_profile.cfg"
 var data := ConfigFile.new()
@@ -16,6 +17,20 @@ func _init(path: String = PATH) -> void:
 func save() -> void:
 	if data.save(storage_path) != OK:
 		push_warning("無法儲存遊戲資料")
+
+
+func nickname() -> String:
+	return data.get_value("player", "nickname", "")
+
+
+func set_nickname(raw: String) -> bool:
+	var parsed := PlayerName.inspect(raw)
+	if not parsed.valid:
+		return false
+	if parsed.value != nickname():
+		data.set_value("player", "nickname", parsed.value)
+		save()
+	return true
 
 
 func language() -> String:
@@ -82,7 +97,7 @@ func hard_unlocked() -> bool:
 
 func record_clear(stage: int, hard: bool, points: int, remaining: float) -> void:
 	var entries := ranks(stage, hard)
-	var entry := {"points": points, "seconds": remaining, "date": Time.get_date_string_from_system()}
+	var entry := {"nickname": nickname(), "points": points, "seconds": remaining, "date": Time.get_date_string_from_system()}
 	var pos := 0
 	for old in entries:
 		if points > old.points or (points == old.points and remaining > old.seconds):

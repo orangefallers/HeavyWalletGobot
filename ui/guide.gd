@@ -219,7 +219,7 @@ func complete() -> void:
 		auto_continue.tween_callback(continue_game)
 	else:
 		button("返回主選單", Rect2(312, 544, 308, 65), leave)
-		button("選擇難易度", Rect2(656, 544, 308, 65), continue_game, true)
+		button("開始遊戲", Rect2(656, 544, 308, 65), continue_game, true)
 
 
 func leave() -> void:

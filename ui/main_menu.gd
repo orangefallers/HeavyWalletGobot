@@ -1,5 +1,7 @@
 extends "res://ui/view.gd"
 
+const GuestEntry = preload("res://ui/guest_entry.gd")
+
 signal choose_difficulty
 signal request_tutorial(from_prompt: bool)
 signal open_ranks
@@ -26,6 +28,16 @@ func home() -> void:
 
 
 func start_pressed() -> void:
+	clear_view()
+	var entry := GuestEntry.new()
+	entry.profile = profile
+	entry.back.connect(home)
+	entry.accepted.connect(after_name)
+	add_child(entry)
+	entry.display()
+
+
+func after_name() -> void:
 	if profile.asked():
 		choose_difficulty.emit()
 		return

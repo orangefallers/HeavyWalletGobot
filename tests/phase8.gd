@@ -22,6 +22,8 @@ func check(ok: bool, context: String) -> bool:
 func _initialize() -> void:
 	var history := prefix + "questions.cfg"
 	var profile := prefix + "profile.cfg"
+	var guest := prefix + "guest.cfg"
+	check_guest(guest)
 	check_ratings()
 	check(check_scoring(), "scoring 驗收執行完畢")
 	check(check_candidates(), "candidates 驗收執行完畢")
@@ -32,7 +34,7 @@ func _initialize() -> void:
 		check(check_routes(number), "routes 驗收執行完畢")
 		for hard in [false, true]:
 			check(check_session(number, hard, history, expected), "session 驗收執行完畢")
-	for path in [history, profile]:
+	for path in [history, profile, guest]:
 		if FileAccess.file_exists(path):
 			check(DirAccess.remove_absolute(path) == OK, "清理測試檔 " + path)
 	print("Phase 8 checks: ", checks, ", failures: ", failures)
@@ -262,6 +264,28 @@ func check_lesson() -> bool:
 	lesson.confirm(lesson.wallet)
 	check(lesson.finished(), "教學歸零")
 	return true
+
+
+func check_guest(path: String) -> void:
+	var profile := Profile.new(path)
+	check(profile.nickname().is_empty(), "訪客預設無署名")
+	for valid in ["", "夜市Player88", "𠮷田", "123", "中文".repeat(5), "aB3".repeat(10), "九".repeat(9) + "ABC"]:
+		check(profile.set_nickname(valid) and profile.nickname() == valid, "有效暱稱 " + valid)
+	check(Profile.PlayerName.inspect("夜市Player88").units == 14, "混合名稱格數")
+	check(profile.set_nickname("　夜市Ｐｌａｙｅｒ８８ "), "全形英數")
+	for invalid in ["一".repeat(11), "a".repeat(31), "九".repeat(9) + "ABCD", "A B", "A　B", "小明★", "👛", "A_B"]:
+		check(not profile.set_nickname(invalid), "拒絕無效名稱 " + invalid)
+	profile = Profile.new(path)
+	check(profile.nickname() == "夜市Player88" and not profile.asked(), "正規化、重新讀取及獨立教學旗標")
+	profile.record_clear(1, false, 200, 30)
+	check(profile.set_nickname("開始遊戲"), "與介面文字同名")
+	profile.record_clear(1, false, 150, 20)
+	check(profile.set_nickname("　 "), "允許留空")
+	profile.record_clear(1, false, 100, 10)
+	var entries := Profile.new(path).ranks(1, false)
+	if check(entries.size() == 3, "本機榜保留每次通關"):
+		check(entries[0].nickname == "夜市Player88" and entries[1].nickname == "開始遊戲", "改名保留歷史署名")
+		check(entries[2].nickname == "", "留空以訪客署名")
 
 
 func check_profile(path: String) -> bool:

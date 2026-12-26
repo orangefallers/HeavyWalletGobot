@@ -2,6 +2,20 @@ extends RefCounted
 
 # Keep source text and format arguments stable across languages and save files.
 const MESSAGES := {
+	"訪客模式": "Guest Mode",
+	"訪客": "Guest",
+	"本機玩家": "Local player",
+	"免登入，成績只保存在這個瀏覽器。": "No sign-in needed. Scores stay in this browser.",
+	"玩家暱稱（選填）": "Nickname (optional)",
+	"留空將以「訪客」署名": "Leave blank to play as Guest",
+	"最多 10 個中文字或 30 個英數字，可混合使用。": "Use up to 10 Chinese characters or 30 letters or digits, or a mix.",
+	"中文每字 3 格，英文字母和數字各 1 格。": "Chinese characters cost 3 units each. English letters and digits cost 1.",
+	"只接受中文、英文字母和數字，請移除空格或符號。": "Use Chinese characters, English letters or digits. No spaces or symbols.",
+	"暱稱超過 30 格，請縮短後再試。": "Over 30 units. Please shorten your nickname.",
+	"訪客遊玩": "Play as Guest",
+	"玩家": "Player",
+	"得分": "Score",
+	"通關日期": "Date",
 	"完美付款": "PERFECT",
 	"非常出色": "EXCELLENT",
 	"表現不錯": "GREAT",
