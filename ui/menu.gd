@@ -65,13 +65,20 @@ func switch_to(scene: PackedScene):
 
 
 func home() -> void:
+	show_main_menu(false)
+
+
+func show_main_menu(enter_guest: bool) -> void:
 	GameAudio.select_stage(1)
 	var view = switch_to(MainMenu)
 	view.choose_difficulty.connect(difficulty)
 	view.request_tutorial.connect(tutorial)
 	view.open_ranks.connect(leaderboard)
 	view.open_settings.connect(settings)
-	view.home()
+	if enter_guest:
+		view.start_pressed()
+	else:
+		view.home()
 
 
 func difficulty() -> void:
@@ -130,5 +137,13 @@ func tutorial(from_prompt: bool) -> void:
 		profile.acknowledge_prompt()
 	var view = switch_to(Guide)
 	view.go_home.connect(home)
-	view.choose_difficulty.connect(difficulty)
+	view.choose_difficulty.connect(after_tutorial.bind(from_prompt))
 	view.begin(from_prompt)
+
+
+func after_tutorial(from_prompt: bool) -> void:
+	if from_prompt:
+		difficulty()
+	else:
+		# Direct tutorial entry skipped the guest form.
+		show_main_menu(true)

@@ -15,14 +15,42 @@ func leaderboard() -> void:
 	if profile.has_legacy_scores():
 		text_line("舊版成績" if legacy else "Combo 版", Rect2(435, 548, 400, 56), 21, MINT)
 		button("查看新版成績" if legacy else "查看舊版成績", Rect2(841, 548, 260, 56), toggle_version)
+	var headings := ["#", "玩家", "得分", "剩餘時間", "通關日期"]
+	var columns := [Rect2(171, 300, 64, 32), Rect2(242, 300, 346, 32),
+			Rect2(598, 300, 126, 32), Rect2(733, 300, 167, 32), Rect2(914, 300, 185, 32)]
+	for i in columns.size():
+		text_line(headings[i], columns[i], 16, MUTED)
 	var records := profile.ranks(rank_stage, rank_hard, legacy)
 	for i in 5:
-		var line := "—"
-		if i < records.size():
-			var row: Dictionary = records[i]
-			line = tr("%d 分　　 剩餘 %d 秒　　 %s") % [row.points, floori(row.seconds), row.date]
-		text_line("%02d" % (i + 1), Rect2(252, 315 + i * 44, 80, 40), 20, GOLD)
-		text_line(line, Rect2(340, 315 + i * 44, 680, 40), 21)
+		var y := 333 + i * 40
+		text_line("%02d" % (i + 1), Rect2(171, y, 64, 38), 20, GOLD)
+		if i >= records.size():
+			text_line("—", Rect2(242, y, 346, 38), 20, MUTED)
+			continue
+		var row: Dictionary = records[i]
+		var seconds := floori(row.seconds)
+		player_label(row, Rect2(242, y, 346, 38))
+		text_line(str(row.points), Rect2(598, y, 126, 38), 21, MINT)
+		text_line("%02d:%02d" % [floori(seconds / 60.0), seconds % 60], Rect2(733, y, 167, 38), 20)
+		text_line(row.date, Rect2(914, y, 185, 38), 18)
+
+
+func player_label(row: Dictionary, area: Rect2) -> void:
+	if not row.has("nickname"):
+		text_line("本機玩家", area, 19, MUTED)
+		return
+	var nickname: String = row.nickname
+	if nickname.is_empty():
+		text_line("訪客", area, 19, MUTED)
+		return
+	var label := text_line("", area, 20)
+	# A player can choose a name that is also a translated UI string.
+	label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.text = nickname
+	label.tooltip_text = nickname
+	label.mouse_filter = MOUSE_FILTER_STOP
 
 
 func toggle_version() -> void:
