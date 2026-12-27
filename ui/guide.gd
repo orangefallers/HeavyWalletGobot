@@ -180,6 +180,39 @@ func compare() -> void:
 		text_line(tr("錢包重量 %d　／　%d 分") % [receipt.after, receipt.points], Rect2(x, 321, 434, 47), 24, accent)
 	text_line("鈔票和硬幣每個都算一個重量。找零本身不扣分。\n多餘重量每次結帳都會扣分，直到你把它花掉。", Rect2(163, 409, 954, 102), 23)
 	button("怎麼計分？", Rect2(312, 544, 308, 65), scoring)
+	button("看看扣分例子", Rect2(656, 544, 308, 65), penalty_examples, true)
+
+
+func example_cash(coin: int, count: int, x: int, width: int) -> void:
+	var token := Tender.new()
+	add_child(token)
+	token.configure(coin, Rect2(x, 262, width, 86), true, Rect2())
+	token.update_count(count)
+	token.mouse_filter = MOUSE_FILTER_IGNORE
+
+
+func penalty_examples() -> void:
+	# Illustrations only. Keep step 3 and the actual $980 wallet intact.
+	card("第一關為什麼會扣分？")
+	panel(Rect2(164, 202, 464, 312), Color("25203d"), GOLD)
+	panel(Rect2(652, 202, 464, 312), Color("25203d"), MINT)
+	text_line("進位扣分（百元鈔滿 5 張）", Rect2(169, 212, 454, 42), 25, GOLD)
+	example_cash(100, 5, 182, 285)
+	text_line("→", Rect2(467, 276, 47, 55), 29, PAPER)
+	example_cash(500, 1, 514, 96)
+	text_line("5 張 100 元能換成 1 張 500 元。\n多出 4 張，每張扣 5 分。", Rect2(170, 352, 452, 74), 19)
+	text_line("多餘重量　−20 分", Rect2(170, 426, 452, 43), 24, Color("ff8e86"))
+	text_line("只要還能進位，每次結帳都會再扣。", Rect2(169, 468, 454, 34), 17, MUTED)
+	text_line("重複付款", Rect2(657, 212, 454, 42), 25, MINT)
+	example_cash(50, 1, 705, 92)
+	text_line("＋", Rect2(797, 276, 40, 55), 24)
+	example_cash(10, 1, 837, 92)
+	text_line("→", Rect2(929, 276, 50, 55), 29)
+	example_cash(10, 1, 979, 92)
+	text_line("買 50 元的商品，付 50 元加 10 元。\n剛付的 10 元又找回來了！", Rect2(658, 352, 452, 74), 19)
+	text_line("重複付款　−10 分", Rect2(658, 426, 452, 43), 24, Color("ff8e86"))
+	text_line("這筆只付 50 元，就能避免扣分。", Rect2(657, 468, 454, 34), 17, MUTED)
+	button("回到比較", Rect2(312, 544, 308, 65), compare)
 	button("繼續逛", Rect2(656, 544, 308, 65), next_shop, true)
 
 
